@@ -26,8 +26,8 @@ namespace Refraction::Engine::Platform {
 		glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
 		glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
 		glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-		glfwWindowHint(GLFW_CONTEXT_DEBUG, true);
-		glfwWindowHint(GLFW_DECORATED, false);
+		//glfwWindowHint(GLFW_CONTEXT_DEBUG, true);
+		//glfwWindowHint(GLFW_DECORATED, false);
 
 		mHandle = glfwCreateWindow(Settings::CurrentSettings->Window.Width, Settings::CurrentSettings->Window.Height, Settings::CurrentSettings->Window.Title, nullptr, nullptr);
 		if (!mHandle) {

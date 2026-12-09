@@ -1,0 +1,3 @@
+<component name="DependencyValidationManager">
+  <scope name="RefractionSrc" pattern="file[Refraction]:Engine/src//*||file[Refraction]:Editor/src//*||file[Refraction]:Runtime/src//*" />
+</component>

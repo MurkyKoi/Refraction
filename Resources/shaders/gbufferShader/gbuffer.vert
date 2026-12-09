@@ -19,8 +19,7 @@ out VERT_OUT {
 	vec3 Normal;
 } VertOut;
 
-void main()
-{
+void main() {
 	vec4 worldPos = modelTransform * vec4(aPos, 1.0);
 	VertOut.FragPos = worldPos.xyz; 
 	VertOut.TexCoords = aTexCoords;

@@ -38,6 +38,7 @@ namespace Refraction::Editor {
 		EditorState::Temp.ProjectInstance = mProjectInstance;
 		mWindow->mIgnoreWindowResize = true;
 		mImGuiImpl->Init();
+		mImGuiImpl->ReloadFonts();
 
 		if (const auto themeFilePath = FileHandling::GetWorkingDirectory() / ("EditorTheme" + std::string(REFRACTION_THEME_EXTENSION)); std::filesystem::exists(themeFilePath)) {
 			EditorTheme::LoadFromFile(themeFilePath);
@@ -120,6 +121,7 @@ namespace Refraction::Editor {
 	void EditorLayer::OnEvent(const Common::Shared<Events::Event> event) {
 		if (auto asCloseEvent = Common::AsA<Events::ProgramCloseEvent>(event)) {
 			// TODO: close confirmation modal
+
 		}
 
 		for (const auto& panel : mEditorPanels) {

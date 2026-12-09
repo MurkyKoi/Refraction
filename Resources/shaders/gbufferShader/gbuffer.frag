@@ -58,8 +58,8 @@ void main() {
 		bool isHighContrast = (maxNormalDiff > 0.01);
 
 		if (isHighContrast) { // Supersample
-			float visibleContrast = clamp(maxNormalDiff * 10.0, 0.0, 1.0);
-			gCFAAData = vec3(visibleContrast, 0.0, 0.0);
+			float visibleContrast = clamp(maxNormalDiff * 1.0, 0.0, 1.0);
+			gCFAAData = vec3(visibleContrast, visibleContrast, visibleContrast);
 
 			gDiffuse = texture(tDiffuse, VertOut.TexCoords).rgb;
 			gNormal = normalize(VertOut.Normal);
@@ -67,12 +67,13 @@ void main() {
 			gSMR = vec3(texture(tSpecular, VertOut.TexCoords).r, 0.0, 0.0);
 			gDepth = gl_FragCoord.z;
 		} else { // Continue with prepass data
-			gCFAAData = vec3(0.0, 1.0, 0.0);
+			gCFAAData = vec3(0.2, 0.2, 0.2);
 
 			gDiffuse = texture(tCFAADiffuse, sampleCoords).rgb;
 			gNormal = texture(tCFAANormal, sampleCoords).rgb;
 			gPosition = texture(tCFAAPosition, sampleCoords).rgb;
 			gSMR = texture(tCFAASMR, sampleCoords).rgb;
+			//gSMR.b = 1;
 			gDepth = texture(tCFAADepth, sampleCoords).r;
 		}
 	} else { // Sample normally

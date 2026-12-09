@@ -61,7 +61,7 @@ namespace Refraction::Editor {
 			Palette.at(ColourIndex_Y) = FromRGBA(174, 243, 87);
 			Palette.at(ColourIndex_Z) = FromRGBA(118, 162, 250);
 
-			DisplayFontSource = FileHandling::GetResourcesPath() / "fonts" / "OpenSans-Regular.ttf";
+			DisplayFontSource = FileHandling::GetResourcesPath() / "fonts/opensans/OpenSans-Regular.ttf";
 			DisplayFont = ImGui::GetIO().Fonts->AddFontFromFileTTF(DisplayFontSource.string().c_str());
 			break;
 		case DefaultName::Light:
@@ -205,7 +205,7 @@ namespace Refraction::Editor {
 			}
 			if (!DisplayFont) {
 				Log::Editor.Warn("No valid display font specified, using default");
-				DisplayFontSource = FileHandling::GetResourcesPath() / "fonts" / "OpenSans-Regular.ttf";
+				DisplayFontSource = FileHandling::GetResourcesPath() / "fonts/opensans/OpenSans-Regular.ttf";
 				DisplayFont = ImGui::GetIO().Fonts->AddFontFromFileTTF(DisplayFontSource.string().c_str());
 			}
 			if (json.contains("DisplayFontSize")) {

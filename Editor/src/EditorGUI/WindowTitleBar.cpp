@@ -6,6 +6,9 @@
 #include <Core/LayerSystem.h>
 #include <EditorPlatform/ADialogs.h>
 #include <EditorGUI/Modals.h>
+#include <IconFontDefinitions/Codicons.h>
+#include <IconFontDefinitions/FAIcons6.h>
+#include <IconFontDefinitions/Refraction.h>
 
 namespace Refraction::Editor::GUI {
 	WindowTitleBar::WindowTitleBar(
@@ -49,7 +52,9 @@ namespace Refraction::Editor::GUI {
 		//TODO: rest of titlebar shi
 
 		if (ImGui::BeginMenuBar()) {
-			ImGui::Text("ICO");
+			ImGui::PushFont(Fonts()->Refraction);
+			ImGui::Text(ICON_RF_BRANDMARK_PADDED8);
+			ImGui::PopFont();
 			ImGui::SameLine(iconWidth);
 
 			auto ItemLabel = [](const std::string& icon, const std::string& label) -> std::string {
@@ -75,18 +80,18 @@ namespace Refraction::Editor::GUI {
 				EditorTheme::PushColour(ImGuiCol_HeaderHovered, EditorTheme::ColourIndex_Accent2);
 				EditorTheme::PushColour(ImGuiCol_Text, EditorTheme::ColourIndex_Text1);
 
-				if (ImGui::MenuItem(ItemLabel("", "New").c_str())) {
+				if (ImGui::MenuItem(ItemLabel(ICON_FA_FILE_CIRCLE_PLUS, "New").c_str())) {
 					if (project->New(Dialogs::SelectFolder("Select Project Folder"))) {
 						EditorState::AddToRecentProjects(project->GetFilePath());
 					}
 				}
-				if (ImGui::MenuItem(ItemLabel("", "Open").c_str())) {
+				if (ImGui::MenuItem(ItemLabel(ICON_FA_FOLDER_CLOSED, "Open").c_str())) {
 					if (const auto path = Dialogs::SelectFile(RFCT_PROJECT_EXTENSION, "Select Project File"); !path.empty()) {
 						EditorState::AddToRecentProjects(path);
 						project->Open(path);
 					}
 				}
-				if (ImGui::BeginMenu(ItemLabel("", "Open Recent").c_str())) {
+				if (ImGui::BeginMenu(ItemLabel(ICON_FA_FOLDER_TREE, "Open Recent").c_str())) {
 					for (auto& path : EditorState::Persistent.RecentProjects) {
 						if (!std::filesystem::exists(path)) continue;
 						if (ImGui::MenuItem(path.filename().string().c_str())) {
@@ -97,11 +102,11 @@ namespace Refraction::Editor::GUI {
 				}
 
 				ImGui::Separator();
-				if (ImGui::MenuItem(ItemLabel("", "Save").c_str(), "Ctrl+S")) { auto _ = project->Save(); }
+				if (ImGui::MenuItem(ItemLabel(ICON_FA_FLOPPY_DISK, "Save").c_str(), "Ctrl+S")) { auto _ = project->Save(); }
 				ImGui::Separator();
 				//if (ImGui::MenuItem(ItemLabel("", "Export").c_str())) { EditorState::Temp.DialogExportVisible = true; }
 				//ImGui::Separator();
-				if (ImGui::MenuItem(ItemLabel("", "Close").c_str())) {
+				if (ImGui::MenuItem(ItemLabel(ICON_FA_X, "Close").c_str())) {
 					mCloseProjectModal = true;
 				}
 				if (ImGui::MenuItem("Quit", "Alt+F4")) {
@@ -168,7 +173,7 @@ namespace Refraction::Editor::GUI {
 
 			if (project->IsLoaded()) {
 				const float currentX = ImGui::GetCursorPosX();
-				const char* icon = EditorState::Temp.SimulatingGame ? "X" : "V";
+				const char* icon = EditorState::Temp.SimulatingGame ? ICON_FA_SQUARE : ICON_FA_PLAY;
 				const ImVec2 textSize = ImGui::CalcTextSize(icon);
 				if (const float centerX = (windowSize.x * 0.5f) - (textSize.x * 0.5f); centerX > currentX) ImGui::SetCursorPosX(centerX);
 				const auto btnIconCol = EditorState::Temp.SimulatingGame ? EditorTheme::ColourIndex_Warning : EditorTheme::ColourIndex_Text1;
@@ -187,9 +192,9 @@ namespace Refraction::Editor::GUI {
 				std::string sceneName;
 				auto hasScene = false;
 				if (const auto sc = project->GetActiveScene(); !sc.expired()) { sceneName = sc.lock()->mInstanceName; hasScene = true; }
-				//ImGui::PushFont(Fonts()->notoSansBold);
+				ImGui::PushFont(Fonts()->OpenSansBold);
 				const float projectWidth = ImGui::CalcTextSize(projectName.c_str()).x;
-				const float bcIconWidth = hasScene ? ImGui::CalcTextSize(">").x : 0;
+				const float bcIconWidth = hasScene ? ImGui::CalcTextSize(ICON_FA_CARET_RIGHT).x : 0;
 				const float sceneWidth = hasScene ? ImGui::CalcTextSize(sceneName.c_str()).x : 0;
 				const float totalWidth = projectWidth + bcIconWidth + sceneWidth + (hasScene ? 4.0f : 0);
 				ImGui::SetCursorPosX(windowSize.x - rightButtonsWidth - totalWidth - 6.0f);
@@ -199,30 +204,30 @@ namespace Refraction::Editor::GUI {
 					ImGui::SameLine(0, 2.0f);
 					const ImVec2 pos = ImGui::GetCursorPos();
 					ImGui::SetCursorPosY(pos.y + 1.0f);
-					ImGui::TextUnformatted(">");
+					ImGui::TextUnformatted(ICON_FA_CARET_RIGHT);
 					ImGui::SetCursorPosY(pos.y);
 					ImGui::SameLine(0, 2.0f);
 					ImGui::TextUnformatted(sceneName.c_str());
 				}
 				EditorTheme::PopColour();
-				//ImGui::PopFont();
+				ImGui::PopFont();
 			}
 			ImGui::SetCursorPosX(windowSize.x - rightButtonsWidth);
 			EditorTheme::PushColour(ImGuiCol_Button, EditorTheme::ColourIndex_Primary1, 0.0f);
 			const auto buttonSize = ImVec2(frameHeight * 1.1f, frameHeight - 2.0f);
 			// Minimize
-			//ImGui::PushFont(Fonts()->codicon);
-			if (ImGui::Button("-", buttonSize)) mWindow->Minimise();
+			ImGui::PushFont(Fonts()->Codicon);
+			if (ImGui::Button(CODICON_CHROME_MINIMIZE, buttonSize)) mWindow->Minimise();
 			ImGui::SameLine(0,0);
 
-			if (const char* icon = mWindow->IsFullscreen() ? "P" : "O"; ImGui::Button(icon, buttonSize)) {
+			if (const char* icon = mWindow->IsFullscreen() ? CODICON_CHROME_RESTORE : CODICON_CHROME_MAXIMIZE; ImGui::Button(icon, buttonSize)) {
 				if (mWindow->IsFullscreen()) mWindow->Restore();
 				else mWindow->Maximise();
 			}
 			ImGui::SameLine(0,0);
 
 			EditorTheme::PushColour(ImGuiCol_ButtonHovered, EditorTheme::ColourIndex_Error);
-			if (ImGui::Button("X", buttonSize)) {
+			if (ImGui::Button(CODICON_CHROME_CLOSE, buttonSize)) {
 				if (project->IsLoaded()) {
 					mQuitModal = true;
 				} else {
@@ -230,7 +235,7 @@ namespace Refraction::Editor::GUI {
 				}
 			}
 			EditorTheme::PopColour();
-			//ImGui::PopFont();
+			ImGui::PopFont();
 			EditorTheme::PopColour();
 
 			ImGui::EndMenuBar();
@@ -285,6 +290,7 @@ namespace Refraction::Editor::GUI {
 		ImGui::End();
 		ImGui::PopStyleVar(2);
 		bool hoveringDragArea = titlebarHovered && !ImGui::IsAnyItemHovered();
+		
 	}
 
 	void WindowTitleBar::OnEvent(Common::Shared<Events::Event> event) {}

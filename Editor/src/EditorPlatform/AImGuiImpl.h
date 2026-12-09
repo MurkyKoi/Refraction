@@ -3,6 +3,7 @@
 #include <Core/Common.h>
 #include <Classes/Objects/AObject.h>
 #include <Platform/AWindow.h>
+#include <EditorPlatform/ImGuiFontRegistry.h>
 
 namespace Refraction::Editor::Platform {
 	class AImGuiImpl {
@@ -20,8 +21,10 @@ namespace Refraction::Editor::Platform {
 		void UpdateInputState();
 		void DrawRibbon();
 		void DrawStatsBar();
+		void ReloadFonts();
 	protected:
 		Common::Shared<Engine::Platform::AWindow> mWindow;
+		Common::Shared<ImGuiFontRegistry> mFonts;
 
 		virtual void CloseWindow() = 0;
 

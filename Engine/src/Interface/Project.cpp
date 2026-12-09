@@ -123,7 +123,7 @@ namespace Refraction::Engine {
 		if (std::filesystem::exists(projectPath) && !std::filesystem::is_empty(projectPath)) {
 			if (!eraseExisting) {
 				if (FileHandling::GetFirstFileOfExtInFolder(projectPath, RFCT_PROJECT_EXTENSION).exists()) {
-					// TODO: TEMP: ignore !eraseExisting if there is a project file inside
+					// TODO: TEMP: ignoring !eraseExisting if there is a project file inside, remove this later
 					for (auto items = FileHandling::GetItemsInFolder(projectPath); auto& item : items) {
 						if(!std::filesystem::remove_all(item)) Log::Project.Warn("Failed to erase " + item.path().filename().string());
 					}

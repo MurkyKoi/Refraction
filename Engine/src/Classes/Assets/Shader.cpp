@@ -120,13 +120,11 @@ namespace Refraction::Assets {
 		glShaderSource(vert, 1, &pVertSource, nullptr);
 		glCompileShader(vert);
 		if (CheckLogErrors(vert, "VERTEX")) return;
-		Log::Render.Info("Compiled vertex shader");
 
 		const unsigned int frag = glCreateShader(GL_FRAGMENT_SHADER);
 		glShaderSource(frag, 1, &pFragSource, nullptr);
 		glCompileShader(frag);
 		if (CheckLogErrors(frag, "FRAGMENT")) return;
-		Log::Render.Info("Compiled fragment shader");
 
 		mID = glCreateProgram();
 		glAttachShader(mID, vert);
@@ -135,7 +133,6 @@ namespace Refraction::Assets {
 		glDeleteShader(vert);
 		glDeleteShader(frag);
 		if (CheckLogErrors(mID, "PROGRAM")) return;
-		Log::Render.Info("Linked shader program");
 	}
 
 	GLint Shader::GetUniformLocation(std::string name) const {

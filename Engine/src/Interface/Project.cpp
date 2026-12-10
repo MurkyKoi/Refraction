@@ -176,7 +176,7 @@ namespace Refraction::Engine {
 		mProjectData.ActiveCamera = camera;
 		mProjectData.GlobalObjects.push_back(camera);
 
-		auto nyenMeshUUID = AssetImporter::Import(FileHandling::GetResourcesPath() / "models/nyen/nyen plush.obj");
+		auto nyenMeshUUID = AssetImporter::Import(FileHandling::GetResourcesPath() / "models/nyen/nianbean.obj");
 		auto testMesh = Common::NewShared<Objects::BasicObject>();
 		camera->AddChild(testMesh);
 		testMesh->GetComponent<Components::Mesh>()->mModel = assetManager->GetAsset<Assets::Model>(nyenMeshUUID);
@@ -525,7 +525,7 @@ namespace Refraction::Engine {
 		const auto assetManager = AssetManager::GetInstance().lock();
 		if (!assetManager) throw Common::RuntimeError("Failed to create scene, no AssetManager instance");
 
-		const auto nyenMeshUUID = AssetImporter::Import(FileHandling::GetResourcesPath() / "models/nyen/nyen plush.obj");
+		const auto nyenMeshUUID = AssetImporter::Import(FileHandling::GetResourcesPath() / "models/nyen/nianbean.obj");
 		const auto nyenObj = Common::NewShared<Objects::BasicObject>();
 		nyenObj->mInstanceName = "Nyen";
 		nyenObj->GetComponent<Components::Mesh>()->mModel = assetManager->GetAsset<Assets::Model>(nyenMeshUUID);

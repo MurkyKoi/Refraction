@@ -52,7 +52,7 @@ namespace Refraction::Math {
 		return result;
 	}
 
-	Transform Transform::FromMatrix(Matrix4& mat) {
+	Transform Transform::FromMatrix(Matrix4 mat) {
 		Transform result(mat.GetTranslation());
 		result.mOrientation = Quaternion(mat.ToQuaternion());
 		result.mScale = mat.GetScale();
@@ -77,6 +77,10 @@ namespace Refraction::Math {
 
 	void Transform::LookAt(const Vector3& target, const Vector3& targetUp) {
 		Rotate(Quaternion::LookAt(GetWorldPosition(), target, targetUp).ToEulerAngles());
+	}
+
+	Transform Transform::operator*(const Transform& other) const {
+		return FromMatrix(ToMatrix() * other.ToMatrix());
 	}
 
 	Matrix4 Transform::ToMatrix() const {

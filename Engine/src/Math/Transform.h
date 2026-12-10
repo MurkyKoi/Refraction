@@ -28,7 +28,7 @@ namespace Refraction::Math {
 		// Creates a Transform looking at a target
 		static Transform FromLookAt(const Vector3& eye, const Vector3& target, const Vector3& targetUp = Vector3::Up());
 		// Creates a Transform from a Matrix4
-		static Transform FromMatrix(Matrix4& mat);
+		static Transform FromMatrix(Matrix4 mat);
 
 		void Translate(const Vector3 &delta) { mSpatialPosition.Translate(delta); }
 		// Rotate using an angle (degrees) axis
@@ -40,6 +40,9 @@ namespace Refraction::Math {
 		void Scale(const Vector3 &delta);
 		// Rotates the Transform to look at a target
 		void LookAt(const Vector3& target, const Vector3& targetUp = Vector3::Up());
+
+		// Combines this transform with another
+		Transform operator*(const Transform& other) const;
 
 		// Generates the Transform's matrix
 		[[nodiscard]] Matrix4 ToMatrix() const;

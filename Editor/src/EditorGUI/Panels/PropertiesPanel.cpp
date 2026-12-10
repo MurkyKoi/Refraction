@@ -122,7 +122,7 @@ namespace Refraction::Editor::GUI {
 			ImGui::Text("UUID: " + uuid.AsString());
 			ImGui::Separator();
 
-			ImGui::Text(std::format("World Transform: {}", obj->GetWorldMatrix().ToString({ .Pretty = true })));
+			ImGui::Text(std::format("World Transform: {}", obj->GetWorldTransform().ToString({ .Pretty = true })));
 			DrawTransformControls(obj->mTransform, "Object");
 
 			ImGui::Separator();

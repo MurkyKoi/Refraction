@@ -31,41 +31,57 @@ uniform sampler2D tCFAADepth;
 
 void main() {
 	if(usingCFAA) { // Use CFAA prepass data, expect to sample to upscaled image
-		// Get depth contrast
-		vec2 texelSize = 1.0 / textureSize(tCFAADepth, 0);
-		vec2 originalTexCoords = VertOut.ScreenTexCoords / CFAAScale;
-		float depthContrast;
-		float pixelDepth = texture(tCFAADepth, originalTexCoords).r;
+		vec2 nativeSize = vec2(textureSize(tCFAADiffuse, 0));
+		vec2 prepassFragCoord = vec2(gl_FragCoord.x / float(CFAAScale), gl_FragCoord.y / float(CFAAScale));
 
-		int kernelSize = CFAAScale-1;
+		vec2 sampleCoords = prepassFragCoord / nativeSize;
+		vec2 nativeTexelSize = 1.0 / nativeSize;
+
+		// Calculate contrast here because we wouldn't have the full image in the prepass shader
+
+		// Get normal contrast
+		float maxNormalDiff = 0.0;
+		vec3 centerNormal = texture(tCFAANormal, sampleCoords).xyz;
+
+		int kernelSize = CFAAScale;
 		for(int x = -kernelSize; x <= kernelSize; x++) {
-			if(x == 0) continue;
 			for(int y = -kernelSize; y <= kernelSize; y++) {
-				if(y == 0) continue;
-				depthContrast += (texture(tCFAADepth, VertOut.ScreenTexCoords + vec2(texelSize.x * x, texelSize.y * y)).r - pixelDepth);
+				if(x == 0 && y == 0) continue;
+				vec3 neighborNormal = texture(tCFAANormal, sampleCoords + vec2(nativeTexelSize.x * x, nativeTexelSize.y * y)).xyz;
+				float variance = 1.0 - max(dot(centerNormal, neighborNormal), 0.0);
+				if (variance > maxNormalDiff) {
+					maxNormalDiff = variance;
+				}
 			}
 		}
-		//contrast -= (1 - texture(tCFAADepth, originalTexCoords).rgb); // Offset by actual sample depth to get average difference
-		gCFAAData.x = depthContrast;
 
-		if (gCFAAData.x < 0.5) {
-			// Skip extra sampling and just output the pre-sampled values
-			gDiffuse = texture(tCFAADiffuse, originalTexCoords).rgb;
-			gNormal = texture(tCFAANormal, originalTexCoords).rgb;
-			gPosition = texture(tCFAAPosition, originalTexCoords).rgb;
-			gSMR = texture(tCFAASMR, originalTexCoords).rgb;
-			gDepth = texture(tCFAADepth, originalTexCoords).r;
-		} else {
-			// Further sample the object
-			gDiffuse.rgb = texture(tDiffuse, VertOut.TexCoords).rgb;
+		bool isHighContrast = (maxNormalDiff > 0.01);
+
+		if (isHighContrast) { // Supersample
+			float visibleContrast = clamp(maxNormalDiff * 1.0, 0.0, 1.0);
+			gCFAAData = vec3(visibleContrast, visibleContrast, visibleContrast);
+
+			gDiffuse = texture(tDiffuse, VertOut.TexCoords).rgb;
 			gNormal = normalize(VertOut.Normal);
 			gPosition = VertOut.FragPos;
-			gSMR.r = texture(tSpecular, VertOut.TexCoords).r;
+			gSMR = vec3(texture(tSpecular, VertOut.TexCoords).r, 0.0, 0.0);
+			gDepth = gl_FragCoord.z;
+		} else { // Continue with prepass data
+			gCFAAData = vec3(0.2, 0.2, 0.2);
+
+			gDiffuse = texture(tCFAADiffuse, sampleCoords).rgb;
+			gNormal = texture(tCFAANormal, sampleCoords).rgb;
+			gPosition = texture(tCFAAPosition, sampleCoords).rgb;
+			gSMR = texture(tCFAASMR, sampleCoords).rgb;
+			//gSMR.b = 1;
+			gDepth = texture(tCFAADepth, sampleCoords).r;
 		}
-	} else {
-		gDiffuse.rgb = texture(tDiffuse, VertOut.TexCoords).rgb;
+	} else { // Sample normally
+		gDiffuse = texture(tDiffuse, VertOut.TexCoords).rgb;
 		gNormal = normalize(VertOut.Normal);
 		gPosition = VertOut.FragPos;
-		gSMR.r = texture(tSpecular, VertOut.TexCoords).r;
+		gSMR = vec3(texture(tSpecular, VertOut.TexCoords).r, 0.0, 0.0);
+		gDepth = gl_FragCoord.z;
+		gCFAAData = vec3(0.0);
 	}
 }

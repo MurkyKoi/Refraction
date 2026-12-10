@@ -35,7 +35,7 @@ namespace Refraction::Components {
 
 		const auto shader = mShader.lock();
 		shader->Activate();
-		shader->SetUniformMat4("modelTransform", mTransform.ToMatrix() * mParent->GetWorldMatrix());
+		shader->SetUniformMat4("modelTransform", (mTransform * mParent->GetWorldTransform()).ToMatrix());
 
 		switch (mCullMode) {
 			default: case MeshFaceCullMode::NONE:

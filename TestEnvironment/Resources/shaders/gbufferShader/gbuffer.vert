@@ -19,8 +19,7 @@ out VERT_OUT {
 	vec3 Normal;
 } VertOut;
 
-void main()
-{
+void main() {
 	vec4 worldPos = modelTransform * vec4(aPos, 1.0);
 	VertOut.FragPos = worldPos.xyz; 
 	VertOut.TexCoords = aTexCoords;
@@ -28,6 +27,9 @@ void main()
 	mat3 normalMatrix = transpose(inverse(mat3(modelTransform)));
 	VertOut.Normal = normalMatrix * aNormal;
 
-	gl_Position = ubo.projMat * ubo.viewMat * worldPos;
-	VertOut.ScreenTexCoords = (ubo.projMat * ubo.viewMat * vec4(aTexCoords, 0.0, 1.0)).xy;
+	vec4 clipPos = ubo.projMat * ubo.viewMat * worldPos;
+	gl_Position = clipPos;
+
+	vec2 ndc = clipPos.xy / clipPos.w;
+	VertOut.ScreenTexCoords = ndc * 0.5 + 0.5;
 }

@@ -403,3 +403,6 @@ FodyWeavers.xsd
 
 # Ignore testenv
 TestEnvironment
+
+# Ignore user presets
+CMakeUserPresets.json

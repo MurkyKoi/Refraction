@@ -1,0 +1,157 @@
+﻿{
+	"version": 6,
+	"configurePresets": [
+		{
+			"name": "base",
+			"hidden": true,
+			"cacheVariables": {
+				"ASSIMP_BUILD_TESTS": {
+					"type": "BOOL",
+					"value": "OFF"
+				},
+				"ASSIMP_WARNINGS_AS_ERRORS": {
+					"type": "BOOL",
+					"value": "OFF"
+				},
+				"ASSIMP_BUILD_ALL_EXPORTERS_BY_DEFAULT": {
+					"type": "BOOL",
+					"value": "OFF"
+				},
+				"ASSIMP_NO_EXPORT": {
+					"type": "BOOL",
+					"value": "ON"
+				},
+				"ASSIMP_BUILD_ALL_IMPORTERS_BY_DEFAULT": {
+					"type": "BOOL",
+					"value": "OFF"
+				},
+				"ASSIMP_BUILD_OBJ_IMPORTER": {
+					"type": "BOOL",
+					"value": "ON"
+				},
+				"ASSIMP_BUILD_FBX_IMPORTER": {
+					"type": "BOOL",
+					"value": "ON"
+				},
+				"ASSIMP_BUILD_GLTF_IMPORTER": {
+					"type": "BOOL",
+					"value": "ON"
+				},
+				"CPPTRACE_GET_SYMBOLS_WITH_LIBBACKTRACE": {
+					"type": "BOOL",
+					"value": "OFF"
+				},
+				"GLFW_BUILD_WIN32": {
+					"type": "BOOL",
+					"value": "ON"
+				}
+			}
+		},
+		{
+			"name": "mingw-base",
+			"hidden": true,
+			"inherits": "base",
+			"generator": "Ninja",
+			"cacheVariables": {
+				"LIBDWARF_STATIC": {
+					"type": "BOOL",
+					"value": "ON"
+				},
+				"CPPTRACE_UNWIND_WITH_WINAPI": {
+					"type": "BOOL",
+					"value": "OFF"
+				},
+				"CPPTRACE_GET_SYMBOLS_WITH_DBGHELP": {
+					"type": "BOOL",
+					"value": "OFF"
+				},
+				"CPPTRACE_GET_SYMBOLS_WITH_LIBDWARF": {
+					"type": "BOOL",
+					"value": "ON"
+				}
+			}
+		},
+		{
+			"name": "msvc-base",
+			"hidden": true,
+			"inherits": "base",
+			"generator": "Ninja",
+			"architecture": {
+				"value": "x64",
+				"strategy": "external"
+			},
+			"cacheVariables": {
+				"CPPTRACE_UNWIND_WITH_WINAPI": {
+					"type": "BOOL",
+					"value": "ON"
+				},
+				"CPPTRACE_GET_SYMBOLS_WITH_DBGHELP": {
+					"type": "BOOL",
+					"value": "ON"
+				}
+			}
+		},
+		{
+			"name": "MinGWDebug",
+			"displayName": "MinGW Debug",
+			"inherits": "mingw-base",
+			"binaryDir": "${sourceDir}/Build/MinGW/Debug",
+			"cacheVariables": {
+				"CMAKE_BUILD_TYPE": "Debug"
+			},
+			"vendor": {
+				"jetbrains.com": {
+					"toolchain": "MinGW"
+				}
+			}
+		},
+		{
+			"name": "MinGWRelWithDebInfo",
+			"displayName": "MinGW RelWithDebInfo",
+			"inherits": "mingw-base",
+			"binaryDir": "${sourceDir}/Build/MinGW/RelWithDebInfo",
+			"cacheVariables": {
+				"CMAKE_BUILD_TYPE": "RelWithDebInfo"
+			},
+			"vendor": {
+				"jetbrains.com": {
+					"toolchain": "MinGW"
+				}
+			}
+		},
+		{
+			"name": "MSVCDebug",
+			"displayName": "MSVC Debug",
+			"inherits": "msvc-base",
+			"binaryDir": "${sourceDir}/Build/MSVC/Debug",
+			"cacheVariables": {
+				"CMAKE_BUILD_TYPE": "Debug"
+			},
+			"vendor": {
+				"microsoft.com/VisualStudioSettings/CMake/1.0": {
+					"hostOS": [ "Windows" ]
+				},
+				"jetbrains.com/clion": {
+					"toolchain": "Visual Studio"
+				}
+			}
+		},
+		{
+			"name": "MSVCRelWithDebInfo",
+			"displayName": "MSVC RelWithDebInfo",
+			"inherits": "msvc-base",
+			"binaryDir": "${sourceDir}/Build/MSVC/RelWithDebInfo",
+			"cacheVariables": {
+				"CMAKE_BUILD_TYPE": "RelWithDebInfo"
+			},
+			"vendor": {
+				"microsoft.com/VisualStudioSettings/CMake/1.0": {
+					"hostOS": [ "Windows" ]
+				},
+				"jetbrains.com/clion": {
+					"toolchain": "Visual Studio"
+				}
+			}
+		}
+	]
+}

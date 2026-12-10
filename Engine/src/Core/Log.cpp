@@ -5,7 +5,7 @@
 
 #include "Common.h"
 
-import cpptrace;
+#include <cpptrace/cpptrace.hpp>
 
 #ifdef _DEBUG
 #define DEFAULT_LOG_FRAME 2
@@ -88,7 +88,6 @@ namespace Refraction {
 	}
 
 	void Log::GenerateLog(const std::string& logName, const std::string &message, const std::string& logType, const Colour printColour, const bool printStack, Colour typeColour) {
-
 		const std::string timestamp = GenerateTimestamp();
 		if (!Common::RuntimeExternalReady) {
 			// Skip cpptrace and just print text
@@ -105,39 +104,51 @@ namespace Refraction {
 		}
 
 		// Get print information
-		auto [frames] = cpptrace::stacktrace::current();
+		const auto trace = cpptrace::stacktrace::current();
+		const auto& frames = trace.frames;
 
 		// Use 3rd frame if not lambda (otherwise 4th)
 		int frameIndex = DEFAULT_LOG_FRAME;
 		std::string callerSymbol;
-
-
-		// Step frames if sitting inside of a lambda
 		std::string className = "[unknown]";
-		bool testLambda = true;
-		while (testLambda) {
+
+
+		// Step frames if sitting inside a lambda
+		while (frameIndex < frames.size()) {
 			callerSymbol = cpptrace::prune_symbol(frames[frameIndex].symbol);
 
-			// cpptrace doesn't seem to prune properly in release builds so we gotta do some manual pruning
-			if (const auto symbolPos = callerSymbol.find_last_of('('); symbolPos != std::string::npos) {
-				callerSymbol = callerSymbol.substr(0, symbolPos);
+			// Skip unresolved frames
+			if (callerSymbol.empty() || callerSymbol == "??") {
+				++frameIndex;
+				continue;
 			}
 
-			if (auto symbolPos = callerSymbol.find_last_of(':'); symbolPos != std::string::npos) {
-				auto classSymbolStr = callerSymbol.substr(0, symbolPos - 1);
+			// cpptrace doesn't seem to prune properly in release builds so we gotta do some manual pruning
+			if (const auto paramPos = callerSymbol.find_last_of('('); paramPos != std::string::npos) {
+				callerSymbol = callerSymbol.substr(0, paramPos);
+			}
 
-				// Get class name from the remaining symbol string
-				if (symbolPos = classSymbolStr.find_last_of(':'); symbolPos != std::string::npos) {
-					className = classSymbolStr.substr(symbolPos + 1, -1);
-				} else className = classSymbolStr.substr(0, -1);
+			// Get class name from the remaining symbol string
+			if (const auto scopePos = callerSymbol.rfind("::"); scopePos != std::string::npos && scopePos > 0) {
+				const std::string classSymbolStr = callerSymbol.substr(0, scopePos);
+
+				if (const auto prevScopePos = classSymbolStr.rfind("::"); prevScopePos != std::string::npos) {
+					className = classSymbolStr.substr(prevScopePos + 2);
+				} else {
+					className = classSymbolStr;
+				}
 
 				// Only stop traversing when the class name is NOT anonymous and isn't the Log class
 				// TODO: make a dynamic blacklist so this isn't hardcoded
 				if (!className.starts_with(LAMBDA_CLASSNAME) && !className.starts_with("Log") && !className.starts_with("Singleton") && !className.starts_with("ClassSerialiser")) {
-					testLambda = false;
 					break;
 				}
+			} else if (!callerSymbol.empty()) {
+				// Global function (e.g., main) with no "::" scope
+				className = callerSymbol;
+				break;
 			}
+
 			// Go to previous frame
 			frameIndex++;
 		}

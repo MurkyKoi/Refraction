@@ -290,7 +290,12 @@ namespace Refraction::Editor::GUI {
 		ImGui::End();
 		ImGui::PopStyleVar(2);
 		bool hoveringDragArea = titlebarHovered && !ImGui::IsAnyItemHovered();
-		
+		mWindow->SetTitlebarHitTestCallback([hoveringDragArea, barStartScreen, barEndScreen](const int hitx, const int hity) -> bool {
+			if (hoveringDragArea && (barStartScreen.x <= hitx && hitx <= barEndScreen.x) && (barStartScreen.y <= hity && hity <= barEndScreen.y)) {
+				return true;
+			}
+			return false;
+		});
 	}
 
 	void WindowTitleBar::OnEvent(Common::Shared<Events::Event> event) {}

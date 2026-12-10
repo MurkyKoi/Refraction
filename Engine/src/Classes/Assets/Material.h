@@ -7,7 +7,7 @@
 namespace Refraction::Assets {
 	class Material : public Asset {
 	public:
-		static constexpr std::string SerialisedTypeName = "MaterialAsset";
+		static constexpr std::string_view SerialisedTypeName = "MaterialAsset";
 
 		Common::Ref<Shader> mShader;
 		Common::Ref<Image> mDiffuse;

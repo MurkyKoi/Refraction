@@ -1,6 +1,3 @@
-cmake_minimum_required(VERSION 4.0)
-project(Engine VERSION 1.0 LANGUAGES C CXX)
-
 include(FetchContent)
 
 FetchContent_Declare(
@@ -11,7 +8,7 @@ FetchContent_Declare(
 
 add_library(Engine STATIC)
 set_target_properties(Engine PROPERTIES
-		OUTPUT_NAME Refraction${PROJECT_NAME}
+		OUTPUT_NAME RefractionEngine
 		ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib
 )
 
@@ -39,8 +36,6 @@ target_compile_definitions(Engine
 		_LIB
 		UNICODE
 		_UNICODE
-		"$<$<CONFIG:Debug>:_DEBUG>"
-		"$<$<CONFIG:Release>:NDEBUG>"
 		"$<$<STREQUAL:${CMAKE_CXX_COMPILER_ARCHITECTURE_ID},X86>:WIN32>"
 )
 
@@ -53,9 +48,10 @@ target_include_directories(Engine
 FetchContent_MakeAvailable(assimp)
 
 target_link_libraries(Engine
-		PRIVATE
+		PUBLIC
 		cpptrace::cpptrace
 		glfw
+		PRIVATE
 		assimp
 		zlibstatic
 )

@@ -30,7 +30,10 @@ namespace Refraction::Engine::Platform {
 		void Minimise() override;
 		void Restore() override;
 		void Close() override;
+
+		void SetTitlebarHitTestCallback(const std::function<bool(int, int)>& callback) override;
 	private:
 		GLFWwindow* mHandle = nullptr;
+        std::function<bool(int, int)> mTitlebarHitTestCallback; // TODO: implement hit test callback now that we got the fork in!!!
 	};
 }

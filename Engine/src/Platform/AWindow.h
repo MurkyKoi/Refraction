@@ -64,7 +64,7 @@ namespace Refraction::Engine::Platform {
 		virtual void Minimise() = 0;
 		virtual void Restore() = 0;
 		virtual void Close() = 0;
-
+		virtual void SetTitlebarHitTestCallback(const std::function<bool(int, int)>& callback) {}
 
 	protected:
 		WindowInputState mInputStateLast = WindowInputState::NONE;

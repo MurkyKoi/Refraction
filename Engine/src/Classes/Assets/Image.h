@@ -26,7 +26,7 @@ namespace Refraction::Assets {
 
 	class Image : public Asset {
 	public:
-		static constexpr std::string SerialisedTypeName = "ImageAsset";
+		static constexpr std::string_view SerialisedTypeName = "ImageAsset";
 
 		Common::Ref<Engine::Platform::ATexture> mTexture = {};
 

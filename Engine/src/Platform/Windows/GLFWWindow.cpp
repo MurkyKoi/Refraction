@@ -26,6 +26,7 @@ namespace Refraction::Engine::Platform {
 		glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
 		glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
 		glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+		glfwWindowHint(GLFW_TITLEBAR, GLFW_FALSE);
 		//glfwWindowHint(GLFW_CONTEXT_DEBUG, true);
 		//glfwWindowHint(GLFW_DECORATED, false);
 
@@ -41,6 +42,13 @@ namespace Refraction::Engine::Platform {
 		glViewport(0, 0, Settings::CurrentSettings->Window.Width, Settings::CurrentSettings->Window.Height);
 
 		glfwSetWindowUserPointer(mHandle, this);
+		glfwSetTitlebarHitTestCallback(mHandle, [](GLFWwindow* window, const int x, const int y, int* hit) {
+			if (const auto self = static_cast<GLFWWindow*>(glfwGetWindowUserPointer(window)); self && self->mTitlebarHitTestCallback) {
+				*hit = self->mTitlebarHitTestCallback(x, y) ? 1 : 0;
+			} else {
+				*hit = 0;
+			}
+		});
 	}
 
 	static void OnMouseScroll(GLFWwindow*, double, const double yoffset) {
@@ -142,5 +150,9 @@ namespace Refraction::Engine::Platform {
 
 	void GLFWWindow::Close() {
 		glfwSetWindowShouldClose(mHandle, true);
+	}
+
+	void GLFWWindow::SetTitlebarHitTestCallback(const std::function<bool(int, int)>& callback) {
+		mTitlebarHitTestCallback = callback;
 	}
 }

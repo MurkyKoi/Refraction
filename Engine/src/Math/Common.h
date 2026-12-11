@@ -4,6 +4,9 @@
 #include <cmath>
 #include <algorithm>
 
+#define SIMDE_ENABLE_NATIVE_ALIASES
+#include <simde/x86/sse4.1.h>
+
 namespace Refraction::Math {
 	constexpr float PI = 3.14159265358979323846264338327950288f;
 

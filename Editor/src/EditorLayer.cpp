@@ -1,3 +1,4 @@
+#include <Core/Profiler.h>
 #include <Rendering/RenderLayer.h>
 #include <EditorState.h>
 #include <EditorTheme.h>
@@ -10,9 +11,6 @@
 //#include <EditorGUI/Panels/LiveCollabPanel.h>
 
 #include "EditorLayer.h"
-
-constexpr auto ImGuiMenuHeight = 16;
-constexpr auto ImGuiRibbonHeight = 48;
 
 namespace Refraction::Editor {
 	EditorLayer::EditorLayer(
@@ -31,7 +29,9 @@ namespace Refraction::Editor {
 
 	void EditorLayer::OnAttach() {
 		if (EditorState::Deserialise()) {
-			mWindow->SetRect(EditorState::Persistent.WindowRect);
+			// Set window rect
+			if (EditorState::Persistent.WindowMaximised) mWindow->Maximise();
+			else mWindow->SetRect(EditorState::Persistent.WindowRect);
 		} else {
 			Log::Editor.Warn("Failed to deserialise EditorState");
 		}
@@ -57,6 +57,7 @@ namespace Refraction::Editor {
 		EditorState::Temp.SelectedObject = nullptr;
 		EditorState::Temp.ProjectInstance = nullptr;
 		EditorState::Persistent.WindowRect = mWindow->GetRect();
+		EditorState::Persistent.WindowMaximised = mWindow->IsFullscreen();
 		if (!EditorState::Serialise()) {
 			Log::Editor.Warn("Failed to serialise EditorState");
 		}
@@ -71,27 +72,47 @@ namespace Refraction::Editor {
 		}
 		mImGuiImpl->BeginDraw();
 
-		auto titleBarOffset = 0.0f;
-		if(mWindow->IsFullscreen()) titleBarOffset = 6.0f;
+		// Draw titlebar
+		const auto titleBarOffset = mWindow->IsFullscreen() ? 6.0f : 0.0f;
 		mTitleBar->Draw(titleBarOffset);
 
-		mImGuiImpl->DrawRibbon();
-
 		const ImGuiViewport* viewport = ImGui::GetMainViewport();
-		//Log::Editor.Info(Math::Vector2(viewport->Size.x, viewport->Size.y).ToString());
-		const auto totalOffset = ImGuiMenuHeight + ImGuiRibbonHeight + mTitleBar->GetHeight();
-		ImGui::SetNextWindowPos(ImVec2(viewport->Pos.x, viewport->Pos.y + totalOffset));
-		ImGui::SetNextWindowSize(ImVec2(viewport->Size.x, viewport->Size.y - totalOffset));
+
+		// Draw ribbon
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(6.0f, 24.0f));
+		constexpr ImGuiWindowFlags ribbonFlags = ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoTitleBar |
+				ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
+				ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus;
+
+		const auto ribbonOffset = mTitleBar->GetHeight() + titleBarOffset;
+		ImGui::SetNextWindowPos(ImVec2(viewport->WorkPos.x, viewport->WorkPos.y + ribbonOffset));
+		ImGui::SetNextWindowSize(ImVec2(viewport->WorkSize.x, mImGuiImpl->GetRibbonHeight()));
 		ImGui::SetNextWindowViewport(viewport->ID);
-		constexpr ImGuiWindowFlags windowFlags = ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoTitleBar |
-		                                         ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
-		                                         ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus;
+
+		if (ImGui::Begin("##EditorRibbon", nullptr, ribbonFlags)) {
+			mImGuiImpl->DrawRibbon();
+		}
+		ImGui::End();
+		ImGui::PopStyleVar(3);
+
 
 		if (!mProjectInstance->IsLoaded()) {
 			// TODO: Launcher
 		} else {
 
 		}
+
+		// Draw dockspace
+		const auto totalOffset = mImGuiImpl->GetRibbonHeight() + ribbonOffset + mImGuiImpl->GetStatsBarHeight();
+		ImGui::SetNextWindowPos(ImVec2(viewport->Pos.x, viewport->Pos.y + totalOffset));
+		ImGui::SetNextWindowSize(ImVec2(viewport->Size.x, viewport->Size.y - (totalOffset + mImGuiImpl->GetStatsBarHeight())));
+		ImGui::SetNextWindowViewport(viewport->ID);
+		constexpr ImGuiWindowFlags windowFlags = ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoTitleBar |
+												 ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
+												 ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus;
+
 		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
 		ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
 		ImGui::Begin("##DockspaceArea", nullptr, windowFlags);
@@ -103,9 +124,33 @@ namespace Refraction::Editor {
 		ImGui::DockSpace(ImGui::GetID("EditorDockspace"));
 		style.WindowMinSize.x = minSizeX;
 
+		// Draw panels
 		for (const auto& panel : mEditorPanels) {
 			panel->OnDraw();
 		}
+
+		// Set stats bar data
+		if (const auto profiler = Engine::Profiler::GetInstance(); !profiler.expired()) {
+			const auto lProfiler = profiler.lock();
+			mImGuiImpl->mStatsBarData.deltaTime = lProfiler->GetRenderDeltaTime();
+			mImGuiImpl->mStatsBarData.elapsedTime = lProfiler->GetElapsedTime();
+		}
+
+		// draw stats bar
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(6.0f, 0.0f));
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, ImVec2(0.0f, 0.0f));
+		ImGui::SetNextWindowPos(ImVec2(viewport->WorkPos.x, viewport->WorkPos.y + viewport->WorkSize.y - mImGuiImpl->GetStatsBarHeight()));
+		ImGui::SetNextWindowSize(ImVec2(viewport->WorkSize.x, mImGuiImpl->GetStatsBarHeight()));
+		ImGui::SetNextWindowViewport(viewport->ID);
+
+		if (ImGui::Begin("##EditorStats", nullptr, ribbonFlags)) {
+			mImGuiImpl->DrawStatsBar();
+		}
+		ImGui::End();
+		ImGui::PopStyleVar(4);
+
 		ImGui::End();
 
 		mImGuiImpl->EndDraw();
@@ -119,7 +164,7 @@ namespace Refraction::Editor {
 	}
 
 	void EditorLayer::OnEvent(const Common::Shared<Events::Event> event) {
-		if (auto asCloseEvent = Common::AsA<Events::ProgramCloseEvent>(event)) {
+		if (Common::AsA<Events::ProgramCloseEvent>(event)) {
 			// TODO: close confirmation modal
 
 		}

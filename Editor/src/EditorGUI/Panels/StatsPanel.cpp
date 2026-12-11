@@ -3,12 +3,13 @@
 #include <imgui/imgui.h>
 
 #include <Core/Time.h>
-#include <Core/Utilities.h>
 #include <Classes/Components/Mesh.h>
 #include <Rendering/RenderLayer.h>
 #include <EditorState.h>
 
 #include "StatsPanel.h"
+
+#include <Core/Profiler.h>
 
 constexpr int ImGuiImpl_DeltaHistoryMax = 300;
 
@@ -18,15 +19,19 @@ namespace Refraction::Editor::GUI {
 	}
 
 	void StatsPanel::OnDraw() {
-		// Don't update FPS graph if nothing is loaded
-		const auto& project = EditorState::Temp.ProjectInstance;
-		if (project->IsLoaded()) {
-			mDeltaHistory.push_back(static_cast<float>(Time::RenderDelta) * 1000);
-			if (mDeltaHistory.size() > ImGuiImpl_DeltaHistoryMax) {
-				mDeltaHistory.pop_front();
-				mDeltaHistory.shrink_to_fit();
-			}
+		double renderDelta = 1 / 60;
+		if (const auto profiler = Engine::Profiler::GetInstance(); !profiler.expired()) {
+			const auto lProfiler = profiler.lock();
+			renderDelta = lProfiler->GetRenderDeltaTime();
 		}
+
+		mDeltaHistory.push_back(static_cast<float>(renderDelta) * 1000);
+		if (mDeltaHistory.size() > ImGuiImpl_DeltaHistoryMax) {
+			mDeltaHistory.pop_front();
+			mDeltaHistory.shrink_to_fit();
+		}
+
+		const auto& project = EditorState::Temp.ProjectInstance;
 
 		float values[ImGuiImpl_DeltaHistoryMax] = {};
 		float average = 0.0f;
@@ -49,8 +54,6 @@ namespace Refraction::Editor::GUI {
 		if (ImGui::TreeNodeEx("Rendering", ImGuiTreeNodeFlags_DefaultOpen)) {
 			ImGui::PlotLines("FPS", values, ImGuiImpl_DeltaHistoryMax, 0, std::format("Avg {:.3f}ms", average).c_str(), 0, 100.0f, ImVec2(0, 80.0f));
 			ImGui::Text(std::format("Elapsed: {:.3f}s", Time::GetSessionSec()));
-			ImGui::Text(std::format("Delta: {:.3f}ms", Time::RenderDelta * 1000));
-			ImGui::Text(std::format("FPS: {}", Utilities::DeltaToRate(Time::RenderDelta, 3)));
 			ImGui::Text(std::format("Viewport Resolution: {}", viewportSize.ToString({.AsInt = true, .Pretty = false})));
 			ImGui::Text(std::format("CFAA: {}", cfaaEnabled ? "Active" : "Inactive"));
 			if (!cfaaEnabled) ImGui::BeginDisabled();

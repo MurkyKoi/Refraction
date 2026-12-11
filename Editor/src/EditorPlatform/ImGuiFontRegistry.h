@@ -6,7 +6,7 @@ namespace Refraction::Editor {
 	struct ImGuiFontRegistry {
 		ImFont* OpenSansRegular = nullptr;
 		ImFont* OpenSansBold = nullptr;
-		ImFont* Fontawesome = nullptr;
+		ImFont* Lucide = nullptr;
 		ImFont* Codicon = nullptr;
 		ImFont* Refraction = nullptr;
 	};

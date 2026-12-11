@@ -98,19 +98,19 @@ namespace Refraction {
 		Log() : mName("Refraction") {}
 		explicit Log(std::string name) : mName(std::move(name)) {}
 
-		void Info(const std::string &message) const { InternalInfo(message); }
+		void Info(const std::string& message) const { InternalInfo(message); }
 		template<typename... Args>
-		void Info(const std::string format, Args&&... args) {
+		void Info(const std::string_view format, Args&&... args) {
 			InternalInfo(std::vformat(format, std::make_format_args(args...)));
 		}
-		void Warn(const std::string &message) const { InternalWarn(message); }
+		void Warn(const std::string& message) const { InternalWarn(message); }
 		template<typename... Args>
-		void Warn(const std::string format, Args&&... args) {
+		void Warn(const std::string_view format, Args&&... args) {
 			InternalWarn(std::vformat(format, std::make_format_args(args...)));
 		}
-		void Error(const std::string &message) const { InternalError(message); }
+		void Error(const std::string& message) const { InternalError(message); }
 		template<typename... Args>
-		void Error(const std::string format, Args&&... args) {
+		void Error(const std::string_view format, Args&&... args) {
 			InternalError(std::vformat(format, std::make_format_args(args...)));
 		}
 	protected:
@@ -120,7 +120,7 @@ namespace Refraction {
 		void InternalInfo(const std::string& message) const;
 		void InternalWarn(const std::string& message) const;
 		void InternalError(const std::string& message) const;
-		static void GenerateLog(const std::string& logName, const std::string &message, const std::string& logType, Colour printColour, bool printStack = false, Colour typeColour = { .R = 0,.G = 0,.B = 0 });
+		static void GenerateLog(const std::string& logName, const std::string& message, const std::string& logType, Colour printColour, bool printStack = false, Colour typeColour = { .R = 0,.G = 0,.B = 0 });
 	};
 
 }

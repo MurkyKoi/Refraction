@@ -1,10 +1,10 @@
-#include <Core/Time.h>
 #include <Classes/Components/AComponent.h>
 
 #include "SceneRoot.h"
 
 namespace Refraction::Objects {
-	void SceneRoot::TickScene(std::vector<Common::Ref<AObject>> globalObjects) {
+	void SceneRoot::TickScene(std::vector<Common::Ref<AObject>> globalObjects, double physicsDelta) {
+		mPhysicsDelta = physicsDelta;
 		PreTick(this);
 		for (auto& objWeak : globalObjects) {
 			if (objWeak.expired()) continue;
@@ -22,7 +22,8 @@ namespace Refraction::Objects {
 		}
 	}
 
-	void SceneRoot::RenderScene(std::vector<Common::Ref<AObject>> globalObjects) {
+	void SceneRoot::RenderScene(std::vector<Common::Ref<AObject>> globalObjects, double renderDelta) {
+		mRenderDelta = renderDelta;
 		PreRender(this);
 		for (auto& objWeak : globalObjects) {
 			if (objWeak.expired()) continue;
@@ -79,7 +80,7 @@ namespace Refraction::Objects {
 	void SceneRoot::Tick(AObject* object) {
 		auto comps = object->GetComponents();
 		for (auto& comp : *comps) {
-			comp->Tick((float)Time::PhysicsDelta);
+			comp->Tick((float)mPhysicsDelta);
 		}
 		auto children = object->GetChildren();
 		if (children->size() > 0) {

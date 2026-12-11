@@ -13,7 +13,7 @@ namespace Refraction::Engine {
 	void PhysicsLayer::OnPass() {
 		if (mProjectInstance->IsLoaded()) {
 			if (const auto scene = mProjectInstance->GetActiveScene().lock()) {
-				scene->TickScene(mProjectInstance->GetGlobalObjects());
+				scene->TickScene(mProjectInstance->GetGlobalObjects(), 1 / 60);
 			}
 		}
 	}

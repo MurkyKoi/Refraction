@@ -102,6 +102,10 @@ namespace Refraction::Editor::GUI {
 
 	void PropertiesPanel::OnDraw() {
 		if (!EditorState::Temp.PanelPropertiesVisible) return;
+
+		const auto& project = EditorState::Temp.ProjectInstance;
+		if(!project->IsLoaded()) ImGui::BeginDisabled();
+
 		ImGui::SetNextWindowSizeConstraints({ 150, 50 }, { FLT_MAX, FLT_MAX });
 		ImGui::Begin("Properties", &EditorState::Temp.PanelPropertiesVisible);
 		if (EditorState::Temp.SimulatingGame) ImGui::BeginDisabled();
@@ -159,5 +163,7 @@ namespace Refraction::Editor::GUI {
 
 		if (EditorState::Temp.SimulatingGame) ImGui::EndDisabled();
 		ImGui::End();
+
+		if(!project->IsLoaded()) ImGui::EndDisabled();
 	}
 }

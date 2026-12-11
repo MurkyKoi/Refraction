@@ -52,7 +52,7 @@ namespace Refraction::Editor {
 			Palette.at(ColourIndex_Text2) = FromRGBA(128, 128, 128);
 			Palette.at(ColourIndex_Background1) = FromRGBA(37, 37, 38);
 			Palette.at(ColourIndex_Background2) = FromRGBA(30, 30, 30);
-			Palette.at(ColourIndex_Background3) = FromRGBA(51, 51, 51);
+			Palette.at(ColourIndex_Background3) = FromRGBA(36, 36, 36);
 			Palette.at(ColourIndex_Background4) = FromRGBA(0, 0, 0);
 			Palette.at(ColourIndex_Error) = FromRGBA(219, 72, 115);
 			Palette.at(ColourIndex_Warning) = FromRGBA(213, 152, 87);
@@ -158,12 +158,14 @@ namespace Refraction::Editor {
 				ImGui::EndTabItem();
 			}
 			if (ImGui::BeginTabItem("Colours")) {
+				ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0, 3));
 				for (unsigned int i = 0; i < ColourIndex_COUNT; i++) {
 					auto& col = Palette[i];
 					int i4Col[4] = { static_cast<int>(ceilf(col.x * 255)), static_cast<int>(ceilf(col.y * 255)), static_cast<int>(ceilf(col.z * 255)), static_cast<int>(ceilf(col.w * 255)) };
 					ImGui::SliderInt4(ColourIndexStr[i], i4Col, 0, 255, "%d", ImGuiSliderFlags_ColorMarkers);
 					col = FromRGBA(static_cast<uint8_t>(i4Col[0]), static_cast<uint8_t>(i4Col[1]), static_cast<uint8_t>(i4Col[2]), static_cast<uint8_t>(i4Col[3]));
 				}
+				ImGui::PopStyleVar();
 				ImGui::EndTabItem();
 			}
 			if (ImGui::BeginTabItem("Fonts")) {

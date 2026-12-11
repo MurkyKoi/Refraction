@@ -9,6 +9,8 @@
 
 #include "Renderer.h"
 
+#include <Core/Profiler.h>
+
 
 namespace Refraction::Engine {
 	Renderer::Renderer() = default;
@@ -47,7 +49,6 @@ namespace Refraction::Engine {
 		mStartRenderTime = std::chrono::steady_clock::now();
 		timeTickLast = mStartTickTime;
 		timeRenderLast = mStartRenderTime;
-		Time::RenderDelta = 0;
 
 		Log::Render.Info("Initialisation complete");
 		mState = RendererState::RUNNING;
@@ -83,9 +84,14 @@ namespace Refraction::Engine {
 	void Renderer::RenderFrame(const Common::Shared<Project>& projectInstance) {
 		const auto timeNow = std::chrono::steady_clock::now();
 		mDeltaRenderTime = std::chrono::duration<double>(timeNow - timeRenderLast).count();
-		Time::RenderDelta = mDeltaRenderTime;
 		mElapsedRenderTime = std::chrono::duration<double>(timeNow - mStartRenderTime).count();
 		timeRenderLast = timeNow;
+
+		if (const auto profiler = Profiler::GetInstance(); !profiler.expired()) {
+			const auto lProfiler = profiler.lock();
+			lProfiler->SetRenderDeltaTime(mDeltaRenderTime);
+			lProfiler->SetElapsedTime(mElapsedRenderTime);
+		}
 
 		Components::Mesh::FrameMeshCount = 0;
 		Components::Mesh::FrameVertexCount = 0;
@@ -185,7 +191,7 @@ namespace Refraction::Engine {
 
 			const auto shader = mCFAAPrepassShader.lock();
 			shader->Activate();
-			scene->RenderScene(projectInstance->GetGlobalObjects());
+			scene->RenderScene(projectInstance->GetGlobalObjects(), mDeltaRenderTime);
 		}
 
 		mGBuffer->BindGeometryPass();
@@ -208,7 +214,7 @@ namespace Refraction::Engine {
 			glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 		}
 
-		scene->RenderScene(projectInstance->GetGlobalObjects());
+		scene->RenderScene(projectInstance->GetGlobalObjects(), mDeltaRenderTime);
 
 		if (graphicsSettings.WireframeEnabled) {
 			glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);

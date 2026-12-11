@@ -13,6 +13,7 @@ namespace Refraction::Editor {
 		const auto serialised = Utilities::ClassSerialiser::AppendJSON({}, [&](nlohmann::json& json) {
 			json["ResourcesDir"] = Persistent.ResourcesDir;
 			json["WindowRect"] = Utilities::ClassSerialiser::Serialise(Persistent.WindowRect);
+			json["WindowMaximised"] = Persistent.WindowMaximised;
 			json["RecentProjects"] = {};
 			std::erase_if(Persistent.RecentProjects, [&](const std::filesystem::path& path) {
 				if (!std::filesystem::is_regular_file(path)) return true;
@@ -43,6 +44,7 @@ namespace Refraction::Editor {
 		Utilities::ClassSerialiser::TryParseJSON(serialised, [&](nlohmann::json& json) {
 			Persistent.ResourcesDir = json.contains("ResourcesDir") ? std::filesystem::path(json.at("ResourcesDir").get<std::string>()) : FileHandling::GetResourcesPath();
 			if (json.contains("WindowRect")) Persistent.WindowRect = Utilities::ClassSerialiser::DeserialiseRect(json.at("WindowRect"));
+			if (json.contains("WindowMaximised")) Persistent.WindowMaximised = json.at("WindowMaximised");
 			if (json.contains("RecentProjects")) std::ranges::for_each(json.at("RecentProjects"), [&](const std::string& path) {
 				AddToRecentProjects(path);
 			});

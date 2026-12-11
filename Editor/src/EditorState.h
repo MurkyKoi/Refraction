@@ -30,8 +30,9 @@ namespace Refraction::Editor {
 	struct PersistentEditorState {
 		std::filesystem::path ExecutableDir = "";
 		std::filesystem::path ResourcesDir = "";
-		Math::Rect WindowRect = Math::Rect(256, 256, 1280, 720);
 		std::deque<std::filesystem::path> RecentProjects = {};
+		Math::Rect WindowRect = Math::Rect(256, 256, 1280, 720);
+		bool WindowMaximised = false;
 	};
 
 	class EditorState {

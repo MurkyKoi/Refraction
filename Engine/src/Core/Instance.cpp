@@ -1,5 +1,7 @@
 #include "Instance.h"
 
+#include <Core/Profiler.h>
+
 Settings* Settings::CurrentSettings = new Settings();
 
 bool Refraction::Common::RuntimeExternalReady = false;
@@ -12,6 +14,7 @@ namespace Refraction::Engine {
 			Log::InitConsoleLog();
 			mWindow = Platform::AWindow::Get();
 			mWindow->Init();
+			Profiler::MakeInstance();
 			mLayerStack = Common::NewShared<LayerStack>();
 			mProjectInstance = Project::MakeInstance().lock();
 			if (!mProjectInstance) throw Common::RuntimeError("Failed to create Project singleton");

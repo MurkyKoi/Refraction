@@ -46,6 +46,7 @@ namespace Refraction::Engine::Platform {
 			bool mouseRight = false;
 		} mInput;
 		bool mShouldFramebufferRegen = false;
+		// Enable when the framebuffer is drawn to a dedicated viewport rect rather than the entire screen
 		bool mIgnoreWindowResize = false;
 
 		virtual ~AWindow() = default;

@@ -39,13 +39,16 @@ namespace Refraction::Editor::GUI {
 
 	void ExplorerPanel::OnDraw() {
 		if (!EditorState::Temp.PanelExplorerVisible) return;
+
+		const auto& project = EditorState::Temp.ProjectInstance;
+		if(!project->IsLoaded()) ImGui::BeginDisabled();
+
 		ImGui::SetNextWindowSizeConstraints({ 150, 50 }, { FLT_MAX, FLT_MAX });
 		ImGui::Begin("Explorer", &EditorState::Temp.PanelExplorerVisible);
+
 		if (EditorState::Temp.SimulatingGame) ImGui::BeginDisabled();
 
-		if (const auto& project = EditorState::Temp.ProjectInstance; !project->IsLoaded()) {
-			ImGui::Text("No project loaded");
-		} else {
+		if (project->IsLoaded()) {
 			ImGui::SeparatorText("Scenes"); ImGui::SameLine();
 			if (ImGui::Button("Add Scene")) {
 				project->NewScene();
@@ -68,5 +71,6 @@ namespace Refraction::Editor::GUI {
 
 		if (EditorState::Temp.SimulatingGame) ImGui::EndDisabled();
 		ImGui::End();
+		if(!project->IsLoaded()) ImGui::EndDisabled();
 	}
 }

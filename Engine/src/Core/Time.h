@@ -3,8 +3,6 @@
 #include <cstdint>
 
 namespace Refraction::Time {
-	extern double RenderDelta;
-	extern double PhysicsDelta;
 	extern uint64_t SessionStartMSec;
 
 	// Returns the number of seconds that has passed since unix epoch
@@ -20,13 +18,13 @@ namespace Refraction::Time {
 	class Timer {
 	public:
 		// Returns the duration in millseconds
-		inline uint64_t GetDurationMSec() const { return mEndMSec - mStartMSec; }
+		uint64_t GetDurationMSec() const { return mEndMSec - mStartMSec; }
 		// Returns the duration in seconds
-		inline double GetDurationSec() const { return GetDurationMSec() / static_cast<double>(1000); }
+		double GetDurationSec() const { return GetDurationMSec() / static_cast<double>(1000); }
 		// Returns true if the timer has finished
-		inline bool Completed() const { return GetSessionMSec() >= mEndMSec; }
+		bool Completed() const { return GetSessionMSec() >= mEndMSec; }
 	private:
-		uint64_t mStartMSec;
-		uint64_t mEndMSec;
+		uint64_t mStartMSec = 0;
+		uint64_t mEndMSec = 1;
 	};
 }

@@ -53,6 +53,7 @@
 			"inherits": "base",
 			"generator": "Ninja",
 			"cacheVariables": {
+				"CMAKE_CXX_FLAGS": "-msse4.1",
 				"LIBDWARF_STATIC": {
 					"type": "BOOL",
 					"value": "ON"

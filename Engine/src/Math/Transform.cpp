@@ -84,7 +84,7 @@ namespace Refraction::Math {
 	}
 
 	Matrix4 Transform::ToMatrix() const {
-		auto scale = Matrix4::FromScale(mScale);
+		const auto scale = Matrix4::FromScale(mScale);
 		const auto rotation = Matrix4::FromRotation(mOrientation);
 		const auto translation = Matrix4::FromTranslation(GetWorldPosition());
 		return scale * rotation * translation;

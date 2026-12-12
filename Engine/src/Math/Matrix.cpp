@@ -21,7 +21,7 @@ namespace Refraction::Math {
 		const float z = m[2][2] - m[0][0] - m[1][1];
 		const float w = m[0][0] + m[1][1] + m[2][2];
 
-		int biggestIndex = 0;
+		auto biggestIndex = 0;
 		float biggest = x;
 		if (y > biggest) {
 			biggest = y;
@@ -115,7 +115,7 @@ namespace Refraction::Math {
 
 		return {
 			Vector4(angCos + xx * angCos1Min, xy * angCos1Min + axis.z * angSin, xz * angCos1Min - axis.y * angSin, 0),
-			Vector4(xy * angCos1Min - axis.z * angSin, angCos * yy * angCos1Min, yz * angCos1Min + axis.x * angSin, 0),
+			Vector4(xy * angCos1Min - axis.z * angSin, angCos + yy * angCos1Min, yz * angCos1Min + axis.x * angSin, 0),
 			Vector4(xz * angCos1Min + axis.y * angSin, yz * angCos1Min - axis.x * angSin, angCos + zz * angCos1Min, 0),
 			Vector4(0, 0, 0, 1)
 		};
@@ -151,20 +151,20 @@ namespace Refraction::Math {
 
 		Matrix4 result; // Identity Matrix
 
-		float xx = quat.x * quat.x; float yy = quat.y * quat.y; float zz = quat.z * quat.z;
-		float xy = quat.x * quat.y; float xz = quat.x * quat.z; float yz = quat.y * quat.z;
-		float wx = quat.w * quat.x; float wy = quat.w * quat.y; float wz = quat.w * quat.z;
+		const float xx = quat.x * quat.x; const float yy = quat.y * quat.y; const float zz = quat.z * quat.z;
+		const float xy = quat.x * quat.y; const float xz = quat.x * quat.z; const float yz = quat.y * quat.z;
+		const float wx = quat.w * quat.x; const float wy = quat.w * quat.y; const float wz = quat.w * quat.z;
 
 		result[0][0] = 1.0f - 2.0f * (yy + zz);
-		result[0][1] = 2.0f * (xy - wz);
-		result[0][2] = 2.0f * (xz + wy);
+		result[0][1] = 2.0f * (xy + wz);
+		result[0][2] = 2.0f * (xz - wy);
 
-		result[1][0] = 2.0f * (xy + wz);
+		result[1][0] = 2.0f * (xy - wz);
 		result[1][1] = 1.0f - 2.0f * (xx + zz);
-		result[1][2] = 2.0f * (yz - wx);
+		result[1][2] = 2.0f * (yz + wx);
 
-		result[2][0] = 2.0f * (xz - wy);
-		result[2][1] = 2.0f * (yz + wx);
+		result[2][0] = 2.0f * (xz + wy);
+		result[2][1] = 2.0f * (yz - wx);
 		result[2][2] = 1.0f - 2.0f * (xx + yy);
 
 		return result;
@@ -172,7 +172,7 @@ namespace Refraction::Math {
 
 	Matrix4 Matrix4::FromRotationZYX(const Quaternion& quat) {
 		const Vector3 rot = quat.ToEulerAngles();
-		Matrix4 rx = FromRotationX(rot.x);
+		const Matrix4 rx = FromRotationX(rot.x);
 		const Matrix4 ry = FromRotationY(rot.y);
 		const Matrix4 rz = FromRotationZ(rot.z);
 
@@ -197,24 +197,24 @@ namespace Refraction::Math {
 		return result;
 	}
 
-	Matrix4 Matrix4::Rotate(const Quaternion& quat) {
+	Matrix4 Matrix4::Rotate(const Quaternion& quat) const {
 		Matrix4 lhs = *this;
 
-	    float xx = quat.x * quat.x; float yy = quat.y * quat.y; float zz = quat.z * quat.z;
-	    float xy = quat.x * quat.y; float xz = quat.x * quat.z; float yz = quat.y * quat.z;
-	    float wx = quat.w * quat.x; float wy = quat.w * quat.y; float wz = quat.w * quat.z;
+	    const float xx = quat.x * quat.x; const float yy = quat.y * quat.y; const float zz = quat.z * quat.z;
+	    const float xy = quat.x * quat.y; const float xz = quat.x * quat.z; const float yz = quat.y * quat.z;
+	    const float wx = quat.w * quat.x; const float wy = quat.w * quat.y; const float wz = quat.w * quat.z;
 
-	    float r00 = 1.0f - 2.0f * (yy + zz);
-	    float r01 = 2.0f * (xy - wz);
-	    float r02 = 2.0f * (xz + wy);
+	    const float r00 = 1.0f - 2.0f * (yy + zz);
+	    const float r01 = 2.0f * (xy - wz);
+	    const float r02 = 2.0f * (xz + wy);
 
-	    float r10 = 2.0f * (xy + wz);
-	    float r11 = 1.0f - 2.0f * (xx + zz);
-	    float r12 = 2.0f * (yz - wx);
+	    const float r10 = 2.0f * (xy + wz);
+	    const float r11 = 1.0f - 2.0f * (xx + zz);
+	    const float r12 = 2.0f * (yz - wx);
 
-	    float r20 = 2.0f * (xz - wy);
-	    float r21 = 2.0f * (yz + wx);
-	    float r22 = 1.0f - 2.0f * (xx + yy);
+	    const float r20 = 2.0f * (xz - wy);
+	    const float r21 = 2.0f * (yz + wx);
+	    const float r22 = 1.0f - 2.0f * (xx + yy);
 
 	    Matrix4 result;
 
@@ -241,7 +241,7 @@ namespace Refraction::Math {
 	    return result;
 	}
 
-	Matrix4 Matrix4::Scale(const Vector3& scale) {
+	Matrix4 Matrix4::Scale(const Vector3& scale) const {
 		Matrix4 result(*this);
 		result[0] *= scale.x;
 		result[1] *= scale.y;
@@ -264,46 +264,46 @@ namespace Refraction::Math {
 	}
 
 	Quaternion Matrix4::ToQuaternion() {
-		const float x = m[0][0] - m[1][1] - m[2][2];
-		const float y = m[1][1] - m[0][0] - m[2][2];
-		const float z = m[2][2] - m[0][0] - m[1][1];
-		const float w = m[0][0] + m[1][1] + m[2][2];
+		const Vector3 scale = GetScale();
+		const float invSx = scale.x > 0.00001f ? 1.0f / scale.x : 0.0f;
+		const float invSy = scale.y > 0.00001f ? 1.0f / scale.y : 0.0f;
+		const float invSz = scale.z > 0.00001f ? 1.0f / scale.z : 0.0f;
 
-		int biggestIndex = 0;
+		const float m00 = m[0][0] * invSx, m01 = m[0][1] * invSx, m02 = m[0][2] * invSx;
+		const float m10 = m[1][0] * invSy, m11 = m[1][1] * invSy, m12 = m[1][2] * invSy;
+		const float m20 = m[2][0] * invSz, m21 = m[2][1] * invSz, m22 = m[2][2] * invSz;
+
+		const float x = m00 - m11 - m22;
+		const float y = m11 - m00 - m22;
+		const float z = m22 - m00 - m11;
+		const float w = m00 + m11 + m22;
+
+		auto biggestIndex = 0;
 		float biggest = x;
-		if (y > biggest) {
-			biggest = y;
-			biggestIndex = 1;
-		}
-		if (z > biggest) {
-			biggest = z;
-			biggestIndex = 2;
-		}
-		if (w > biggest) {
-			biggest = w;
-			biggestIndex = 3;
-		}
+		if (y > biggest) { biggest = y; biggestIndex = 1; }
+		if (z > biggest) { biggest = z; biggestIndex = 2; }
+		if (w > biggest) { biggest = w; biggestIndex = 3; }
 
-		float biggestVal = sqrtf(biggest + 1.0f) * 0.5f;
+		const float biggestVal = sqrtf(biggest + 1.0f) * 0.5f;
 		const float mult = 0.25f / biggestVal;
 
 		switch (biggestIndex) {
 			case 0:
-				return {biggestVal, (m[0][1] + m[1][0]) * mult, (m[2][0] + m[0][2]) * mult, (m[1][2] - m[2][1]) * mult};
+				return {biggestVal, (m01 + m10) * mult, (m20 + m02) * mult, (m12 - m21) * mult};
 			case 1:
-				return {(m[0][1] + m[1][0]) * mult, biggestVal, (m[1][2] + m[2][1]) * mult, (m[2][0] - m[0][2]) * mult};
+				return {(m01 + m10) * mult, biggestVal, (m12 + m21) * mult, (m20 - m02) * mult};
 			case 2:
-				return {(m[2][0] + m[0][2]) * mult, (m[1][2] + m[2][1]) * mult, biggestVal, (m[0][1] - m[1][0]) * mult};
-		case 3:
-			return {(m[1][2] - m[2][1]) * mult, (m[2][0] - m[0][2]) * mult, (m[0][1] - m[1][0]) * mult, biggestVal};
-		default:
-			return {};
+				return {(m20 + m02) * mult, (m12 + m21) * mult, biggestVal, (m01 - m10) * mult};
+			case 3:
+				return {(m12 - m21) * mult, (m20 - m02) * mult, (m01 - m10) * mult, biggestVal};
+			default:
+				return {};
 		}
 	}
 
-	Vector3 Matrix4::GetTranslation() { return {m[0][3], m[1][3], m[2][3]}; }
+	Vector3 Matrix4::GetTranslation() { return {m[3][0], m[3][1], m[3][2]}; }
 
-	Vector3 Matrix4::GetScale() { return {m[0][0], m[1][1], m[2][2]}; }
+	Vector3 Matrix4::GetScale() const { return { m[0].xyz().Magnitude(), m[1].xyz().Magnitude(), m[2].xyz().Magnitude() }; }
 
 	Matrix4 Matrix4::Inverse() {
 		float c0 = m[2][2] * m[3][3] - m[3][2] * m[2][3];

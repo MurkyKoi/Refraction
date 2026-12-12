@@ -84,8 +84,11 @@ namespace Refraction::Objects {
 		// Returns the UUID of the object
 		[[nodiscard]] UUID GetUUID() const { return mUUID; }
 
-		// Returns the world transform of this object
+		// Returns the world Transform of this object
+		// NOTE: May lose some information, use GetWorldMatrix() for a better result
 		[[nodiscard]] Math::Transform GetWorldTransform() const;
+		// Returns the world matrix of this object
+		[[nodiscard]] Math::Matrix4 GetWorldMatrix() const;
 
 		// Returns a serialised copy of the object and its Components and children
 		virtual nlohmann::json Serialise();

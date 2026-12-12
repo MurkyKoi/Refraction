@@ -53,7 +53,6 @@ namespace Refraction::Editor::GUI {
 		mViewportRect.ToVector2(viewportPos, viewportSize);
 		if (ImGui::TreeNodeEx("Rendering", ImGuiTreeNodeFlags_DefaultOpen)) {
 			ImGui::PlotLines("FPS", values, ImGuiImpl_DeltaHistoryMax, 0, std::format("Avg {:.3f}ms", average).c_str(), 0, 100.0f, ImVec2(0, 80.0f));
-			ImGui::Text(std::format("Elapsed: {:.3f}s", Time::GetSessionSec()));
 			ImGui::Text(std::format("Viewport Resolution: {}", viewportSize.ToString({.AsInt = true, .Pretty = false})));
 			ImGui::Text(std::format("CFAA: {}", cfaaEnabled ? "Active" : "Inactive"));
 			if (!cfaaEnabled) ImGui::BeginDisabled();

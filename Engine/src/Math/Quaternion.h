@@ -9,7 +9,7 @@ namespace Refraction::Math {
 	class Matrix3;
 	class Matrix4;
 
-	class Quaternion {
+	class alignas(16) Quaternion {
 	public:
 		float x;
 		float y;
@@ -69,14 +69,27 @@ namespace Refraction::Math {
 		Quaternion operator-(const Quaternion& other) const {
 			return {x - other.x, y - other.y, z - other.z, w - other.w};
 		}
-		Quaternion operator*(const Quaternion& other) const {
-			const Vector3 thisVec(x, y, z);
-			const Vector3 otherVec(other.x, other.y, other.z);
+		Quaternion operator*(const Quaternion& other) const noexcept {
+			const __m128 a = _mm_load_ps(&x);
+			const __m128 b = _mm_load_ps(&other.x);
 
-			const Vector3 resultVec = otherVec * w + thisVec * other.w + thisVec.Cross(otherVec);
-			const float resultW = w * other.w - thisVec.Dot(otherVec);
-			return {resultVec.x, resultVec.y, resultVec.z, resultW};
-		};
+			const __m128 a_wwww = _mm_shuffle_ps(a, a, _MM_SHUFFLE(3, 3, 3, 3));
+			const __m128 a_xyzx = _mm_shuffle_ps(a, a, _MM_SHUFFLE(0,	2, 1, 0));
+			const __m128 b_wwwx = _mm_shuffle_ps(b, b, _MM_SHUFFLE(0, 3, 3, 3));
+			const __m128 a_yzxy = _mm_shuffle_ps(a, a, _MM_SHUFFLE(1, 0, 2, 1));
+			const __m128 b_zxyy = _mm_shuffle_ps(b, b, _MM_SHUFFLE(1, 1, 0, 2));
+			const __m128 a_zxyz = _mm_shuffle_ps(a, a, _MM_SHUFFLE(2, 1, 0, 2));
+			const __m128 b_yzxz = _mm_shuffle_ps(b, b, _MM_SHUFFLE(2, 0, 2, 1));
+
+			__m128 r = _mm_mul_ps(a_wwww, b);
+			r = _mm_add_ps(r, _mm_xor_ps(_mm_mul_ps(a_xyzx, b_wwwx), _mm_set_ps(-0.0f, 0.0f, 0.0f, 0.0f)));
+			r = _mm_add_ps(r, _mm_xor_ps(_mm_mul_ps(a_yzxy, b_zxyy), _mm_set_ps(-0.0f, 0.0f, 0.0f, 0.0f)));
+			r = _mm_sub_ps(r, _mm_mul_ps(a_zxyz, b_yzxz));
+
+			Quaternion out;
+			_mm_store_ps(&out.x, r);
+			return out;
+		}
 		Quaternion operator*(const float& n) const {
 			return {x * n, y * n, z * n, w * n};
 		};
@@ -154,7 +167,10 @@ namespace Refraction::Math {
 
 		[[nodiscard]] Vector3 ToEulerAngles() const;
 		[[nodiscard]] bool IsZero() const;
-		[[nodiscard]] float Dot(const Quaternion& other) const;
+
+		[[nodiscard]] float Dot(const Quaternion& other) const noexcept {
+			return _mm_cvtss_f32(_mm_dp_ps(_mm_load_ps(&x), _mm_load_ps(&other.x), 0xF1));
+		}
 
 		[[nodiscard]] Quaternion SLerp(Quaternion other, float time) const;
 		[[nodiscard]] Quaternion NLerp(Quaternion other, float time) const;
@@ -170,7 +186,12 @@ namespace Refraction::Math {
 			return std::string("{" + xStr + ", " + yStr + ", " + zStr + ", " + wStr + "}");
 		}
 
-		[[nodiscard]] Quaternion Conjugate() const { return {-x, -y, -z, w}; }
+		[[nodiscard]] Quaternion Conjugate() const noexcept {
+			Quaternion out;
+			const __m128 mask = _mm_set_ps(0.0f, -0.0f, -0.0f, -0.0f);
+			_mm_store_ps(&out.x, _mm_xor_ps(_mm_load_ps(&x), mask));
+			return out;
+		}
 
 		[[nodiscard]] Quaternion Normalized() const {
 			auto copy = Quaternion(x, y, z, w);

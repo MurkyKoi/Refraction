@@ -130,4 +130,7 @@ namespace Refraction::Objects {
 	Math::Transform AObject::GetWorldTransform() const {
 		return (mParent != nullptr) ? mTransform * mParent->GetWorldTransform() : mTransform;
 	}
+	Math::Matrix4 AObject::GetWorldMatrix() const {
+		return (mParent != nullptr) ? mTransform.ToMatrix() * mParent->GetWorldMatrix() : mTransform.ToMatrix();
+	}
 }

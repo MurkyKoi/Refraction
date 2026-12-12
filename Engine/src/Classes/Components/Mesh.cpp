@@ -36,7 +36,7 @@ namespace Refraction::Components {
 		const auto activeShaderRef = !Assets::Shader::Override.expired() ? Assets::Shader::Override : mShader;
 		const auto shader = activeShaderRef.lock();
 		shader->Activate();
-		shader->SetUniformMat4("modelTransform", (mTransform * mParent->GetWorldTransform()).ToMatrix());
+		shader->SetUniformMat4("modelTransform", mTransform.ToMatrix() * mParent->GetWorldMatrix());
 
 		switch (mCullMode) {
 			default: case MeshFaceCullMode::NONE:

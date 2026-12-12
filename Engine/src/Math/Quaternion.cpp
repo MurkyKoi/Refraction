@@ -86,10 +86,6 @@ namespace Refraction::Math {
 		return !x && !y && !z && !w;
 	}
 
-	float Quaternion::Dot(const Quaternion& other) const {
-		return (x * other.x) + (y * other.y) + (z * other.z) + (w * other.w);
-	}
-
 	Vector3 Quaternion::ToEulerAngles() const {
 		Vector3 result;
 
@@ -141,19 +137,13 @@ namespace Refraction::Math {
 	}
 
 	void Quaternion::Normalize() {
-		const float nSq = x * x + y * y + z * z + w * w;
-		if (nSq < 0.00001f) {
-			x = 0;
-			y = 0;
-			z = 0;
-			w = 1;
+		const __m128 v = _mm_load_ps(&x);
+		const __m128 lenSq = _mm_dp_ps(v, v, 0xFF);
+		if (_mm_cvtss_f32(lenSq) < 0.00001f) {
+			_mm_store_ps(&x, _mm_set_ps(1.0f, 0.0f, 0.0f, 0.0f));
 			return;
 		}
-		const float inv = 1.0f / sqrtf(nSq);
-		w *= inv;
-		x *= inv;
-		y *= inv;
-		z *= inv;
+		_mm_store_ps(&x, _mm_div_ps(v, _mm_sqrt_ps(lenSq)));
 	}
 
 	Quaternion Quaternion::SLerp(Quaternion other, const float time) const {

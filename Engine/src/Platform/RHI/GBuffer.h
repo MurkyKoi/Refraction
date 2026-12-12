@@ -8,23 +8,26 @@
 namespace Refraction::Engine::Platform {
 	class GBuffer : public Singleton<GBuffer> {
 	public:
+		static void SetShaderTextureIDs();
+
 		GBuffer() = default;
 		~GBuffer() = default;
 
-		Common::Ref<Assets::Image> GetLastRenderedFrame();
-
-		// Initialises the GBuffer textures
+		// Initialises framebuffers
 		bool Init(int viewWidth, int viewHeight);
-		// Regenerates the GBuffer for a new viewport size
+		// Regenerates the framebuffers for a new viewport size
 		bool Regenerate(int viewWidth, int viewHeight);
 
-		static void SetShaderTextureIDs();
+		Common::Ref<Assets::Image> GetLastRenderedFrame();
+		Common::Ref<ATexture> GetLightingOutput() const { return mMainFBO ? mMainFBO->GetColorAttachment(4) : Common::Ref<ATexture>{}; }
+		Common::Ref<ATexture> GetCFAAEdgeMask() const { return mCFAAFBO ? mCFAAFBO->GetColorAttachment(4) : Common::Ref<ATexture>{}; }
 
 		void StartFrame() const;
 		void BindGeometryPass() const;
 		void BindCFAAEdgePass() const;
 		void BindCFAAGeometryPass() const;
 		void BindLightingPass() const;
+		void BindPostProcessPass() const;
 		void BindFinalPass() const;
 		void BindCFAATexturesForSampling() const;
 		void BindTextures() const;

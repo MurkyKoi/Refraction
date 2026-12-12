@@ -30,7 +30,7 @@ namespace Refraction::Editor {
 int main() {
 	Refraction::FileHandling::SetResourcesPath("./Resources");
 	try {
-		auto instance = Refraction::Editor::EditorInstance();
+		const auto instance = Refraction::Editor::EditorInstance();
 		instance.Start();
 		instance.End();
 	} catch (const std::runtime_error& err) {

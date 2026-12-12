@@ -19,9 +19,16 @@ uniform sampler2D tSpecular;
 uniform sampler2D gCFAAEdge;
 
 void main() {
-    vec2 edgeUV = gl_FragCoord.xy / vec2(textureSize(gCFAAEdge, 0));
+    vec2 texelSize = 1.0 / vec2(textureSize(gCFAAEdge, 0));
+    vec2 edgeUV = gl_FragCoord.xy * texelSize;
 
-    if (texture(gCFAAEdge, edgeUV).r < 0.5) discard;
+    // Check subpixel border of edge to minimise seams
+    float edge = texture(gCFAAEdge, edgeUV).r;
+    edge = max(edge, texture(gCFAAEdge, edgeUV + vec2( texelSize.x, 0.0)).r);
+    edge = max(edge, texture(gCFAAEdge, edgeUV + vec2(-texelSize.x, 0.0)).r);
+    edge = max(edge, texture(gCFAAEdge, edgeUV + vec2(0.0,  texelSize.y)).r);
+    edge = max(edge, texture(gCFAAEdge, edgeUV + vec2(0.0, -texelSize.y)).r);
+    if (edge < 0.5) discard;
 
     gDiffuse = texture(tDiffuse, VertOut.TexCoords).rgb;
     gNormal = normalize(VertOut.Normal);

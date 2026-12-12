@@ -5,9 +5,11 @@
 #include <Core/Common.h>
 #include <Math/Rect.h>
 #include <Platform/RHI/GBuffer.h>
+#include <Rendering/PostProcessStack.h>
 
 #include <Classes/Assets/Shader.h>
 #include <Interface/Project.h>
+
 #include "Models/BaseScene.h"
 #include "Buffers/UniformBufferObject.h"
 
@@ -39,6 +41,7 @@ namespace Refraction::Engine {
 		// Deferred shading functions
 		void DSPassGeometry(const Common::Shared<Project> &projectInstance) const;
 		void DSPassLighting() const;
+		void DSPassPostProcess() const;
 		void DSPassFinal() const;
 
 		RendererState mState = RendererState::NONE;
@@ -50,6 +53,7 @@ namespace Refraction::Engine {
 		Common::Ref<Assets::Shader> mCFAAGeomShader = {};
 		Common::Ref<Assets::Shader> mSkyShader = {};
 		Common::Shared<Platform::GBuffer> mGBuffer = nullptr;
+		Common::Shared<PostProcessStack> mPostProcessStack = nullptr;
 		Math::Rect mViewportRect;
 		Math::Rect mViewportRectLast = mViewportRect;
 		Common::Ref<Assets::Image> mFinalOutput;

@@ -139,7 +139,7 @@ namespace Refraction::Assets {
 
 	GLint Shader::GetUniformLocation(std::string name) const {
 		const auto loc = glGetUniformLocation(mID, name.c_str());
-		if (loc < 0) Log::Render.Warn("Invalid uniform name {}", name);
+		if (loc < 0 && mID != 0) Log::Render.Warn("Invalid uniform name {}", name); // Only throw warning when shader is valid
 		return loc;
 	}
 }

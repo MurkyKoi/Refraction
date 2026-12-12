@@ -45,6 +45,9 @@ namespace Refraction::Engine {
 		};
 		mUBO = new UniformBufferObject(initData);
 
+		Log::Render.Info("Initialising post-process stack...");
+		mPostProcessStack = Common::NewShared<PostProcessStack>();
+
 		mStartTickTime = std::chrono::steady_clock::now();
 		mStartRenderTime = std::chrono::steady_clock::now();
 		timeTickLast = mStartTickTime;
@@ -134,10 +137,26 @@ namespace Refraction::Engine {
 				mSkyShader = assetManager->GetAsset<Assets::Shader>("DefaultSky");
 			}
 
-			//if (!mLoadedScene) {
-				//Log::Render.Info("Loading test scene...");
-				//mLoadedScene = new BaseScene();
-			//}
+			// CFAA fallback
+			if(!mPostProcessStack->GetEffect("CFAA_FXAA_Fallback")) {
+				if (const auto fxaaWeak = assetManager->GetAsset<Assets::Shader>("FXAAPostProcess"); !fxaaWeak.expired()) {
+					mPostProcessStack->AddEffect({
+						.Name = "CFAA_FXAA_Fallback",
+						.Shader = fxaaWeak,
+						.IsEnabled = [] {
+							const auto& gfx = Settings::CurrentSettings->Graphics;
+							return gfx.CFAAEnabled && !gfx.WireframeEnabled && gfx.ViewportDataView == 0;
+						},
+						.BindUniforms = [this](const Common::Shared<Assets::Shader>& shader) {
+							if (const auto edgeMask = mGBuffer->GetCFAAEdgeMask().lock()) {
+								edgeMask->Activate(1);
+								shader->SetUniformInt("gCFAAData", 1);
+							}
+							shader->SetUniformInt("dataView", Settings::CurrentSettings->Graphics.ViewportDataView);
+						}
+					});
+				}
+			}
 		});
 
 		UpdateUniformBuffers();
@@ -152,6 +171,7 @@ namespace Refraction::Engine {
 
 	static auto cfaaLastScale = 1;
 	void Renderer::UpdateUniformBuffers() {
+		const auto& graphicsSettings = Settings::CurrentSettings->Graphics;
 		const auto& camera = Objects::Camera::ActiveCamera;
 		if (!camera) return;
 		sUBO newData{};
@@ -159,21 +179,26 @@ namespace Refraction::Engine {
 
 		if (mViewportRectLast != mViewportRect) {
 			if (!mGBuffer->Regenerate(mViewportRect.w, mViewportRect.h)) throw;
+			if (!mPostProcessStack->Resize(mViewportRect.w, mViewportRect.h)) throw;
 			glViewport(0, 0, mViewportRect.w, mViewportRect.h);
 			camera->mFrustum.w = mViewportRect.w;
 			camera->mFrustum.h = mViewportRect.h;
 			projectionMatrix = Math::Matrix4::Perspective(camera->mFrustum);
 			mViewportRectLast = mViewportRect;
 		}
-		if (const auto& cfaaEnabled = Settings::CurrentSettings->Graphics.CFAAEnabled; mCFAALastState != cfaaEnabled) {
+		if (const auto& cfaaEnabled = graphicsSettings.CFAAEnabled; mCFAALastState != cfaaEnabled) {
 			mCFAALastState = cfaaEnabled;
 			// Regenerate GBuffer to rescale GBuffer frames
 			if (!mGBuffer->Regenerate(mViewportRect.w, mViewportRect.h)) throw;
 		}
-		if (const auto& cfaaScale = Settings::CurrentSettings->Graphics.CFAAScale; cfaaLastScale != cfaaScale) {
+		if (const auto& cfaaScale = graphicsSettings.CFAAScale; cfaaLastScale != cfaaScale) {
 			cfaaLastScale = cfaaScale;
 			// Regenerate GBuffer to rescale GBuffer frames
 			if (!mGBuffer->Regenerate(mViewportRect.w, mViewportRect.h)) throw;
+		}
+		if (const auto& wireframeEnabled = graphicsSettings.WireframeEnabled; wireframeEnabled != mWireframeMode) {
+			mWireframeMode = wireframeEnabled;
+			//mGBuffer->GetLastRenderedFrame(); // Tell GBuffer to switch between post-process output
 		}
 		newData.perspectiveMatrix = Utilities::NativeToGLMMat4(projectionMatrix);
 		mUBO->UploadNewData(newData);
@@ -193,7 +218,7 @@ namespace Refraction::Engine {
 	void Renderer::DSPassGeometry(const Common::Shared<Project>& projectInstance) const {
 		const auto& graphicsSettings = Settings::CurrentSettings->Graphics;
 		const auto scene = projectInstance->GetActiveScene().lock();
-		const bool cfaaActive = graphicsSettings.CFAAEnabled;
+		const bool cfaaActive = graphicsSettings.CFAAEnabled && !graphicsSettings.WireframeEnabled;
 
 		glDisable(GL_SCISSOR_TEST);
 
@@ -226,6 +251,7 @@ namespace Refraction::Engine {
 
 			const auto edgeShader = mCFAAEdgeShader.lock();
 			edgeShader->Activate();
+			edgeShader->SetUniformInt("CFAAScale", graphicsSettings.CFAAScale);
 			edgeShader->SetUniformFloat("viewNear", Objects::Camera::ActiveCamera->mFrustum.zNear);
 			edgeShader->SetUniformFloat("viewFar", Objects::Camera::ActiveCamera->mFrustum.zFar);
 			mGBuffer->BindTextures();
@@ -303,6 +329,20 @@ namespace Refraction::Engine {
 		renderQuad();
 
 		glDisable(GL_BLEND);
+		glDepthMask(GL_TRUE);
+		glEnable(GL_DEPTH_TEST);
+	}
+
+	void Renderer::DSPassPostProcess() const {
+		glViewport(0, 0, mViewportRect.w, mViewportRect.h);
+		glDisable(GL_DEPTH_TEST);
+		glDepthMask(GL_FALSE);
+
+		const auto finalTex = mPostProcessStack->Execute(mGBuffer->GetLightingOutput(), renderQuad);
+		if (const auto img = mFinalOutput.lock()) {
+			img->mTexture = finalTex; // Points to last ping-pong output, or LightingOutput if 0 passes ran
+		}
+
 		glDepthMask(GL_TRUE);
 		glEnable(GL_DEPTH_TEST);
 	}

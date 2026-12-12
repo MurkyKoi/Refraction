@@ -6,8 +6,8 @@ namespace Refraction::Editor::GUI {
 	class LogPanel : public AEditorPanel {
 	public:
 		using AEditorPanel::AEditorPanel;
-		LogPanel(Common::Shared<Events::AEventDispatcher> eventDispatcher, Common::Shared<Engine::Platform::AWindow> window);
-		~LogPanel() = default;
+		LogPanel(const Common::Shared<Events::AEventDispatcher>& eventDispatcher, const Common::Shared<Engine::Platform::AWindow>& window);
+		~LogPanel() override = default;
 
 		void Init() override {}
 		void OnDraw() override;

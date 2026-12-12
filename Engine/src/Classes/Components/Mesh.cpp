@@ -33,7 +33,8 @@ namespace Refraction::Components {
 			if (mShader.expired()) throw Common::RuntimeError("Failed to render mesh, could not find shader");
 		}
 
-		const auto shader = mShader.lock();
+		const auto activeShaderRef = !Assets::Shader::Override.expired() ? Assets::Shader::Override : mShader;
+		const auto shader = activeShaderRef.lock();
 		shader->Activate();
 		shader->SetUniformMat4("modelTransform", (mTransform * mParent->GetWorldTransform()).ToMatrix());
 

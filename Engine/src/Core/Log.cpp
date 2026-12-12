@@ -37,7 +37,7 @@ namespace {
 }
 
 namespace Refraction {
-	static void OnConsoleLog(const Log::Colour colour, const std::string& message, const bool newLine) {
+	static void OnConsoleLog(const Log::Colour colour, const std::string_view message, const bool newLine) {
 		using std::vformat, std::make_format_args, std::clog;
 
 		if (newLine) clog << '\n';
@@ -63,13 +63,13 @@ namespace Refraction {
 		return oss.str();
 	};
 
-	void Log::SInfo(const std::string& message) {
+	void Log::SInfo(const std::string_view message) {
 		GenerateLog("Refraction", message, "INFO", white, false, Colour{ .R = 200, .G = 255, .B = 255 });
 	}
-	void Log::SWarn(const std::string& message) {
+	void Log::SWarn(const std::string_view message) {
 		GenerateLog("Refraction", message, "WARN", Colour{ .R = 255, .G = 160, .B = 70 });
 	}
-	void Log::SError(const std::string& message) {
+	void Log::SError(const std::string_view message) {
 		GenerateLog("Refraction", message, "ERR", Colour{ .R = 255, .G = 60, .B = 60 }, true);
 	}
 
@@ -77,17 +77,33 @@ namespace Refraction {
 		AddLogCallback(OnConsoleLog);
 	}
 
-	void Log::InternalInfo(const std::string& message) const {
+	void Log::InternalInfo(const std::string_view message) const {
 		GenerateLog(mName, message, "INFO", white, false, Colour{ .R = 200, .G = 255, .B = 255 });
 	}
-	void Log::InternalWarn(const std::string& message) const {
+	void Log::InternalWarn(const std::string_view message) const {
 		GenerateLog(mName, message, "WARN", Colour{ .R = 255, .G = 160, .B = 70 });
 	}
-	void Log::InternalError(const std::string& message) const {
+	void Log::InternalError(const std::string_view message) const {
 		GenerateLog(mName, message, "ERR", Colour{ .R = 255, .G = 60, .B = 60 }, true);
 	}
 
-	void Log::GenerateLog(const std::string& logName, const std::string &message, const std::string& logType, const Colour printColour, const bool printStack, Colour typeColour) {
+	// TODO: make this blacklist dynamic (e.g. any wrapper classes can insert themselves here)
+	const std::vector<std::string> WrapperClassNames = { LAMBDA_CLASSNAME, "Log", "Singleton", "ClassSerialiser" };
+
+	Common::RuntimeError::RuntimeError(const std::string& msg) : std::runtime_error(msg) {
+		// Log here to produce a better stacktrace
+		Log::SError("A runtime error occured.");
+	}
+
+	Log Log::Render = Log("Renderer");
+
+	Log Log::Physics = Log("Physics");
+	Log Log::Runtime = Log("Runtime");
+	Log Log::Project = Log("Project");
+	Log Log::Editor = Log("Editor");
+	std::vector<Log::LogCallback> Log::Callbacks = {};
+
+	void Log::GenerateLog(const std::string_view logName, const std::string_view message, const std::string_view logType, const Colour printColour, const bool printStack, Colour typeColour) {
 		const std::string timestamp = GenerateTimestamp();
 		if (!Common::RuntimeExternalReady) {
 			// Skip cpptrace and just print text
@@ -108,12 +124,12 @@ namespace Refraction {
 		const auto& frames = trace.frames;
 
 		// Use 3rd frame if not lambda (otherwise 4th)
-		int frameIndex = DEFAULT_LOG_FRAME;
+		auto frameIndex = DEFAULT_LOG_FRAME;
 		std::string callerSymbol;
 		std::string className = "[unknown]";
 
 
-		// Step frames if sitting inside a lambda
+		// Step frames until we reach the calling code
 		while (frameIndex < frames.size()) {
 			callerSymbol = cpptrace::prune_symbol(frames[frameIndex].symbol);
 
@@ -138,9 +154,8 @@ namespace Refraction {
 					className = classSymbolStr;
 				}
 
-				// Only stop traversing when the class name is NOT anonymous and isn't the Log class
-				// TODO: make a dynamic blacklist so this isn't hardcoded
-				if (!className.starts_with(LAMBDA_CLASSNAME) && !className.starts_with("Log") && !className.starts_with("Singleton") && !className.starts_with("ClassSerialiser")) {
+				// Traverse through wrapper classes
+				if (std::none_of(WrapperClassNames.begin(), WrapperClassNames.end(), [&className](const std::string& s) { return className.starts_with(s); })) {
 					break;
 				}
 			} else if (!callerSymbol.empty()) {
@@ -152,7 +167,7 @@ namespace Refraction {
 			// Go to previous frame
 			frameIndex++;
 		}
-		
+
 		// Get function and class name from frame
 		std::string functionName = callerSymbol;
 
@@ -172,8 +187,9 @@ namespace Refraction {
 		if (LastClassPrinted != className) {
 			LastClassPrinted = className;
 
+			const auto prefixStr = std::string(logName) + " - ";
 			for (auto& callback : Callbacks) {
-				callback(threadColour, logName + " - ", true);
+				callback(threadColour, prefixStr, true);
 				callback(classColour, "class " + LastClassPrinted, false);
 				callback(separatorColour, " - ", false);
 			}
@@ -181,12 +197,13 @@ namespace Refraction {
 
 		if (typeColour == black) typeColour = printColour;
 
+		// Send to callbacks
+		const auto typeStr = std::string(logType) + " ";
 		if (printStack) {
-			// Send to callbacks
 			for (auto& callback : Callbacks) {
 				callback(timestampColour, "[" + timestamp + "]", true);
 				callback(separatorColour, " - ", false);
-				callback(typeColour, logType + " ", false);
+				callback(typeColour, typeStr, false);
 				callback(functionColour, functionName, false);
 				callback(separatorColour, " - ", false);
 				callback(printColour, message, false);
@@ -203,28 +220,14 @@ namespace Refraction {
 				callback(printColour, "--- STACKTRACE END ---", true);
 			}
 		} else {
-			// Send to callbacks
 			for (auto& callback : Callbacks) {
 				callback(timestampColour, "[" + timestamp + "]", true);
 				callback(separatorColour, " - ", false);
-				callback(typeColour, logType + " ", false);
+				callback(typeColour, typeStr, false);
 				callback(functionColour, functionName, false);
 				callback(separatorColour, " - ", false);
 				callback(printColour, message, false);
 			}
 		}
-	}
-
-	std::vector<Log::LogCallback> Log::Callbacks = {};
-
-	Log Log::Render = Log("Renderer");
-	Log Log::Physics = Log("Physics");
-	Log Log::Runtime = Log("Runtime");
-	Log Log::Project = Log("Project");
-	Log Log::Editor = Log("Editor");
-
-	Common::RuntimeError::RuntimeError(const std::string& msg) : std::runtime_error(msg) {
-		// Log here to produce a better stacktrace
-		Log::SError("A runtime error occured.");
 	}
 }

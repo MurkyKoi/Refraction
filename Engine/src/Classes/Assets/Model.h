@@ -3,7 +3,7 @@
 #include <string>
 
 #include <Classes/Assets/Image.h>
-#include <Platform/AMeshFragment.h>
+#include <Platform/RHI/AMeshFragment.h>
 
 #include "Asset.h"
 

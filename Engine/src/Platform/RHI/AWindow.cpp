@@ -1,6 +1,6 @@
-#include <Platform/Windows/GLFWWindow.h>
-
 #include "AWindow.h"
+
+#include <Platform/Windows/GLFWWindow.h>
 
 namespace Refraction::Engine::Platform {
 	WindowAPI AWindow::CurrentAPI = WindowAPI::GLFW;

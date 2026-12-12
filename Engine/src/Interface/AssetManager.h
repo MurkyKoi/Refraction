@@ -43,11 +43,15 @@ namespace Refraction::Engine {
 			}
 			// Asset isn't in memory, try loading it
 			if (IsValidAsset(assetPath)) {
-				auto metaPath = GetMetadataPath(assetPath);
-				if (!metaPath) return {};
+				const auto metaPath = GetMetadataPath(assetPath);
+				if (!metaPath) {
+					Log::SWarn("Failed to get asset metadata from path " + metaPath->string());
+					return {};
+				}
 				Log::SInfo("Asset at path " + assetPath.string() + " is unloaded, registering now");
 				return Common::NewRef<AssetType>(std::dynamic_pointer_cast<AssetType>(RegisterAsset(metaPath.value()).lock()));
 			}
+			Log::SWarn("Failed to get asset from path " + assetPath.string());
 			return {};
 		}
 		Common::Ref<Assets::Asset> GetAsset(const std::filesystem::path &assetPath) { return GetAsset<Assets::Asset>(assetPath); }

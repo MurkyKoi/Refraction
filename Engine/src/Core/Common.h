@@ -80,12 +80,12 @@ namespace Refraction {
 			}
 		};
 		// Takes the colour, the body, and whether to put this on a new line
-		typedef std::function<void(Colour colour, std::string body, bool newline)> LogCallback;
+		typedef std::function<void(Colour colour, std::string_view body, bool newline)> LogCallback;
 
 		static std::string GenerateTimestamp();
-		static void SInfo(const std::string& message);
-		static void SWarn(const std::string& message);
-		static void SError(const std::string& message);
+		static void SInfo(std::string_view message);
+		static void SWarn(std::string_view message);
+		static void SError(std::string_view message);
 		static void AddLogCallback(const LogCallback& callback) { Callbacks.push_back(callback); }
 		static void InitConsoleLog();
 
@@ -98,17 +98,17 @@ namespace Refraction {
 		Log() : mName("Refraction") {}
 		explicit Log(std::string name) : mName(std::move(name)) {}
 
-		void Info(const std::string& message) const { InternalInfo(message); }
+		void Info(const std::string_view message) const { InternalInfo(message); }
 		template<typename... Args>
 		void Info(const std::string_view format, Args&&... args) {
 			InternalInfo(std::vformat(format, std::make_format_args(args...)));
 		}
-		void Warn(const std::string& message) const { InternalWarn(message); }
+		void Warn(const std::string_view message) const { InternalWarn(message); }
 		template<typename... Args>
 		void Warn(const std::string_view format, Args&&... args) {
 			InternalWarn(std::vformat(format, std::make_format_args(args...)));
 		}
-		void Error(const std::string& message) const { InternalError(message); }
+		void Error(const std::string_view message) const { InternalError(message); }
 		template<typename... Args>
 		void Error(const std::string_view format, Args&&... args) {
 			InternalError(std::vformat(format, std::make_format_args(args...)));
@@ -117,10 +117,10 @@ namespace Refraction {
 		static std::vector<LogCallback> Callbacks;
 		std::string mName;
 	private:
-		void InternalInfo(const std::string& message) const;
-		void InternalWarn(const std::string& message) const;
-		void InternalError(const std::string& message) const;
-		static void GenerateLog(const std::string& logName, const std::string& message, const std::string& logType, Colour printColour, bool printStack = false, Colour typeColour = { .R = 0,.G = 0,.B = 0 });
+		void InternalInfo(std::string_view message) const;
+		void InternalWarn(std::string_view message) const;
+		void InternalError(std::string_view message) const;
+		static void GenerateLog(std::string_view logName, std::string_view message, std::string_view logType, Colour printColour, bool printStack = false, Colour typeColour = { .R = 0,.G = 0,.B = 0 });
 	};
 
 }

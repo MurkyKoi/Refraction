@@ -164,6 +164,11 @@ namespace Refraction::Engine::Platform {
 	void OpenGLTexture::Unload() {
 		if (!glIsTexture(mBufferID)) return;
 		glDeleteTextures(1, &mBufferID);
+		mBufferID = 0;
+	}
+
+	void* OpenGLTexture::GetBufferID() const {
+		return reinterpret_cast<void*>(static_cast<uintptr_t>(mBufferID));
 	}
 
 	Math::Vector2 OpenGLTexture::GetSize() {

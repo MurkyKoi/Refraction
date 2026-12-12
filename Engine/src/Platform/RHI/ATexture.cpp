@@ -1,5 +1,5 @@
-#include <Platform/ARenderingAPI.h>
-#include <Platform/OpenGL/OpenGLTexture.h>
+#include <Platform/RHI/ARenderingAPI.h>
+#include <Platform/RHI/OpenGL/OpenGLTexture.h>
 
 #include "ATexture.h"
 

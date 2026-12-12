@@ -34,7 +34,7 @@ namespace Refraction::Engine {
 		glfwGetCurrentContext();
 
 		Log::Render.Info("Creating G-Buffer...");
-		mGBuffer = Platform::AGBuffer::CreateGBuffer();
+		mGBuffer = Platform::GBuffer::MakeInstance().lock();
 		if (!mGBuffer->Init(mViewportRect.w, mViewportRect.h)) throw;
 
 		Log::Render.Info("Creating default uniform buffer object...");
@@ -117,8 +117,18 @@ namespace Refraction::Engine {
 				shader->SetUniformVec3("ambient", Math::Vector3(0.2f));
 				mGBuffer->SetShaderTextureIDs();
 			}
-			if (graphicsSettings.CFAAEnabled && mCFAAPrepassShader.expired()) {
-				mCFAAPrepassShader = assetManager->GetAsset<Assets::Shader>("CFAAPrepass");
+			if (graphicsSettings.CFAAEnabled) {
+				auto refreshUniforms = false;
+				if (mCFAAEdgeShader.expired()) {
+					mCFAAEdgeShader = assetManager->GetAsset<Assets::Shader>("CFAAEdgePass");
+					refreshUniforms = true;
+				}
+				if (mCFAAGeomShader.expired()) {
+					mCFAAGeomShader = assetManager->GetAsset<Assets::Shader>("CFAAGeomPass");
+					refreshUniforms = true;
+				}
+
+				if (refreshUniforms) mGBuffer->SetShaderTextureIDs();
 			}
 			if (mSkyShader.expired()) {
 				mSkyShader = assetManager->GetAsset<Assets::Shader>("DefaultSky");
@@ -183,32 +193,15 @@ namespace Refraction::Engine {
 	void Renderer::DSPassGeometry(const Common::Shared<Project>& projectInstance) const {
 		const auto& graphicsSettings = Settings::CurrentSettings->Graphics;
 		const auto scene = projectInstance->GetActiveScene().lock();
+		const bool cfaaActive = graphicsSettings.CFAAEnabled;
 
-		if (graphicsSettings.CFAAEnabled) {
-			mGBuffer->BindCFAAPrepass();
-			glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-			glViewport(0, 0, mViewportRect.w, mViewportRect.h);
-
-			const auto shader = mCFAAPrepassShader.lock();
-			shader->Activate();
-			scene->RenderScene(projectInstance->GetGlobalObjects(), mDeltaRenderTime);
-		}
+		glDisable(GL_SCISSOR_TEST);
 
 		mGBuffer->BindGeometryPass();
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-		const int upscaledW = mViewportRect.w * (graphicsSettings.CFAAEnabled ? graphicsSettings.CFAAScale : 1);
-		const int upscaledH = mViewportRect.h * (graphicsSettings.CFAAEnabled ? graphicsSettings.CFAAScale : 1);
-		glViewport(0, 0, upscaledW, upscaledH);
-
-
+		glViewport(0, 0, mViewportRect.w, mViewportRect.h);
 		const auto shader = mGeomPassShader.lock();
 		shader->Activate();
-		shader->SetUniformBool("usingCFAA", graphicsSettings.CFAAEnabled);
-		shader->SetUniformInt("CFAAScale", graphicsSettings.CFAAEnabled ? graphicsSettings.CFAAScale : 1);
-
-		if (graphicsSettings.CFAAEnabled) {
-			mGBuffer->BindCFAATexturesForSampling();
-		}
 
 		if (graphicsSettings.WireframeEnabled) {
 			glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
@@ -219,11 +212,57 @@ namespace Refraction::Engine {
 		if (graphicsSettings.WireframeEnabled) {
 			glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 		}
+
+		if (cfaaActive) {
+			const int upscaledW = mViewportRect.w * graphicsSettings.CFAAScale;
+			const int upscaledH = mViewportRect.h * graphicsSettings.CFAAScale;
+
+			// Generate edge mask
+			mGBuffer->BindCFAAEdgePass();
+			glViewport(0, 0, upscaledW, upscaledH);
+			glClear(GL_COLOR_BUFFER_BIT);
+			glDisable(GL_DEPTH_TEST);
+			glDepthMask(GL_FALSE);
+
+			const auto edgeShader = mCFAAEdgeShader.lock();
+			edgeShader->Activate();
+			edgeShader->SetUniformFloat("viewNear", Objects::Camera::ActiveCamera->mFrustum.zNear);
+			edgeShader->SetUniformFloat("viewFar", Objects::Camera::ActiveCamera->mFrustum.zFar);
+			mGBuffer->BindTextures();
+			renderQuad();
+
+			glDepthMask(GL_TRUE);
+			glEnable(GL_DEPTH_TEST);
+
+			// Supersample scene
+			mGBuffer->BindCFAAGeometryPass();
+			glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+			glViewport(0, 0, upscaledW, upscaledH);
+
+			const auto cfaaGeomShader = mCFAAGeomShader.lock();
+			cfaaGeomShader->Activate();
+			//cfaaGeomShader->SetUniformInt("CFAAScale", graphicsSettings.CFAAScale);
+
+			if (graphicsSettings.WireframeEnabled) {
+				glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+			}
+
+			// Force meshes to draw with CFAA geometry pass shader
+			Assets::Shader::Override = mCFAAGeomShader;
+			scene->RenderScene(projectInstance->GetGlobalObjects(), mDeltaRenderTime);
+			Assets::Shader::Override.reset();
+
+			if (graphicsSettings.WireframeEnabled) {
+				glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+			}
+		}
 	}
 
 	void Renderer::DSPassLighting() const {
 		const auto& graphicsSettings = Settings::CurrentSettings->Graphics;
+		const bool cfaaActive = graphicsSettings.CFAAEnabled;
 		mGBuffer->BindLightingPass();
+		glViewport(0, 0, mViewportRect.w, mViewportRect.h);
 
 		const auto lightShader = mLightingPassShader.lock();
 
@@ -234,12 +273,15 @@ namespace Refraction::Engine {
 		//}
 		lightShader->SetUniformVec3("viewPos", Objects::Camera::ActiveCamera->mTransform.GetWorldPosition());
 		lightShader->SetUniformInt("dataView", graphicsSettings.ViewportDataView);
-		lightShader->SetUniformBool("usingCFAA", graphicsSettings.CFAAEnabled);
+		lightShader->SetUniformBool("usingCFAA", cfaaActive);
 		lightShader->SetUniformInt("CFAAScale", graphicsSettings.CFAAScale);
 		lightShader->SetUniformFloat("viewNear", Objects::Camera::ActiveCamera->mFrustum.zNear);
 		lightShader->SetUniformFloat("viewFar", Objects::Camera::ActiveCamera->mFrustum.zFar);
 
+		// Disable depth for sky
+		glDisable(GL_DEPTH_TEST);
 		glDepthMask(GL_FALSE);
+
 		// Render sky
 		const auto skyShader = mSkyShader.lock();
 		skyShader->Activate();
@@ -247,18 +289,28 @@ namespace Refraction::Engine {
 		// Render grid
 		//Assets::Shader::GetShaderByName("EditorGrid")->Activate();
 		//renderQuad();
-		glDepthMask(GL_TRUE);
+
+		// Blend subpixel edges with sky
+		if (graphicsSettings.ViewportDataView == 0) {
+			glEnable(GL_BLEND);
+			glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+		}
 
 		// Render lit objects
 		lightShader->Activate();
 		mGBuffer->BindTextures();
+		if (cfaaActive) mGBuffer->BindCFAATexturesForSampling();
 		renderQuad();
+
+		glDisable(GL_BLEND);
+		glDepthMask(GL_TRUE);
+		glEnable(GL_DEPTH_TEST);
 	}
 
 	void Renderer::DSPassFinal() const {
 		mGBuffer->BindFinalPass();
 
-		glBlitFramebuffer(0, 0, mViewportRect.w, mViewportRect.h, 0, 0, mViewportRect.w, mViewportRect.h, GL_DEPTH_BUFFER_BIT, GL_LINEAR);
+		glBlitFramebuffer(0, 0, mViewportRect.w, mViewportRect.h, 0, 0, mViewportRect.w, mViewportRect.h, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
 		glBindFramebuffer(GL_FRAMEBUFFER, 0);
 	}
 

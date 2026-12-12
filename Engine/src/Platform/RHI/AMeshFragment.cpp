@@ -1,5 +1,5 @@
-#include <Platform/OpenGL/OpenGLMeshFragment.h>
-#include <Platform/ARenderingAPI.h>
+#include <Platform/RHI/OpenGL/OpenGLMeshFragment.h>
+#include <Platform/RHI/ARenderingAPI.h>
 
 #include "AMeshFragment.h"
 

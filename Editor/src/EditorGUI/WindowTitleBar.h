@@ -2,7 +2,7 @@
 
 #include <Core/Common.h>
 #include <Core/EventSystem.h>
-#include <Platform/AWindow.h>
+#include <Platform/RHI/AWindow.h>
 #include <EditorPlatform/AImGuiImpl.h>
 
 namespace Refraction::Editor::GUI {

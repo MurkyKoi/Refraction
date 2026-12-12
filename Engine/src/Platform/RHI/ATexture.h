@@ -57,10 +57,10 @@ namespace Refraction::Engine::Platform {
 		virtual void Regenerate(const TextureStructure& texStruct) = 0;
 		// Removes from memory
 		virtual void Unload() = 0;
+		// Returns the ID/pointer to the texture
+		virtual void* GetBufferID() const = 0;
 		// Returns the width and height of the texture
 		virtual Math::Vector2 GetSize() = 0;
-
-		unsigned int GetBufferID() const { return mBufferID; }
 	protected:
 		static std::map<uint64_t, Common::Shared<ATexture>> TexturePool;
 

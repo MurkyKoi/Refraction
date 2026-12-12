@@ -24,7 +24,8 @@ namespace Refraction::Assets {
 		}
 		//mNormal->Activate(2);
 
-		if (const auto shader = mShader.lock()) {
+		const auto activeShaderRef = !Shader::Override.expired() ? Shader::Override : mShader;
+		if (const auto shader = activeShaderRef.lock()) {
 			shader->Activate();
 			shader->SetUniformInt(RFCT_TEXTURE_TYPE_DIFFUSE, 0);
 			shader->SetUniformInt(RFCT_TEXTURE_TYPE_SPECULAR, 1);

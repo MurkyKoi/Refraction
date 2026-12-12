@@ -2,7 +2,7 @@
 
 #include <GLFW/glfw3.h>
 
-#include <Platform/AWindow.h>
+#include <Platform/RHI/AWindow.h>
 
 enum WindowInputState {
 	VIEWPORT,

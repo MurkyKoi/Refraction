@@ -13,24 +13,7 @@ namespace Refraction::Assets {
 		AssetMetadata::Deserialise(data);
 	}
 
-	bool Shader::CheckLogErrors(const GLuint shader, const std::string& type) {
-		GLint success;
-		GLchar log[1024];
-		if (type != "PROGRAM") {
-			glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
-			if (!success) {
-				glGetShaderInfoLog(shader, 1024, nullptr, log);
-				Log::Render.Error("SHADER COMPILATION FAILED | " + type + "\n" + log + "\n--- COMPILE ERROR LOG END ---");
-			}
-			return !success;
-		}
-		glGetProgramiv(shader, GL_LINK_STATUS, &success);
-		if (!success) {
-			glGetProgramInfoLog(shader, 1024, nullptr, log);
-			Log::Render.Error("PROGRAM LINK FAILED | " + type + "\n" + log + "\n--- LINK ERROR LOG END ---");
-		}
-		return !success;
-	}
+	Common::Ref<Shader> Shader::Override = {};
 
 	Shader::~Shader() {
 		if (!Common::RuntimeExternalReady) return;
@@ -55,20 +38,20 @@ namespace Refraction::Assets {
 		glUniform1f(GetUniformLocation(name), value);
 	}
 
-	void Shader::SetUniformVec2(const std::string& name, const float x, const float y) const {
-		glUniform2f(GetUniformLocation(name), x, y);
-	}
-
 	void Shader::SetUniformVec2(const std::string& name, const Math::Vector2& value) const {
 		SetUniformVec2(name, value.x, value.y);
 	}
 
-	void Shader::SetUniformVec3(const std::string& name, const float x, const float y, const float z) const {
-		glUniform3f(GetUniformLocation(name), x, y, z);
+	void Shader::SetUniformVec2(const std::string& name, const float x, const float y) const {
+		glUniform2f(GetUniformLocation(name), x, y);
 	}
 
 	void Shader::SetUniformVec3(const std::string& name, const Math::Vector3& value) const {
 		SetUniformVec3(name, value.x, value.y, value.z);
+	}
+
+	void Shader::SetUniformVec3(const std::string& name, const float x, const float y, const float z) const {
+		glUniform3f(GetUniformLocation(name), x, y, z);
 	}
 
 	void Shader::SetUniformVec4(const std::string& name, const float x, const float y, const float z, const float w) const {
@@ -133,6 +116,25 @@ namespace Refraction::Assets {
 		glDeleteShader(vert);
 		glDeleteShader(frag);
 		if (CheckLogErrors(mID, "PROGRAM")) return;
+	}
+
+	bool Shader::CheckLogErrors(const GLuint shader, const std::string& type) {
+		GLint success;
+		GLchar log[1024];
+		if (type != "PROGRAM") {
+			glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
+			if (!success) {
+				glGetShaderInfoLog(shader, 1024, nullptr, log);
+				Log::Render.Error("SHADER COMPILATION FAILED | " + type + "\n" + log + "\n--- COMPILE ERROR LOG END ---");
+			}
+			return !success;
+		}
+		glGetProgramiv(shader, GL_LINK_STATUS, &success);
+		if (!success) {
+			glGetProgramInfoLog(shader, 1024, nullptr, log);
+			Log::Render.Error("PROGRAM LINK FAILED | " + type + "\n" + log + "\n--- LINK ERROR LOG END ---");
+		}
+		return !success;
 	}
 
 	GLint Shader::GetUniformLocation(std::string name) const {

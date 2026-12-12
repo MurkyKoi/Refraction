@@ -24,6 +24,9 @@ namespace Refraction::Assets {
 
 	class Shader : public Asset {
 	public:
+		// Global override for all materials/meshes
+		static Common::Ref<Shader> Override;
+
 		Shader() = default;
 		~Shader() override;
 

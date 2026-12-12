@@ -4,7 +4,7 @@
 
 #include <Core/Common.h>
 #include <Math/Rect.h>
-#include <Platform/AGBuffer.h>
+#include <Platform/RHI/GBuffer.h>
 
 #include <Classes/Assets/Shader.h>
 #include <Interface/Project.h>
@@ -46,9 +46,10 @@ namespace Refraction::Engine {
 		UniformBufferObject* mUBO = nullptr;
 		Common::Ref<Assets::Shader> mGeomPassShader = {};
 		Common::Ref<Assets::Shader> mLightingPassShader = {};
-		Common::Ref<Assets::Shader> mCFAAPrepassShader = {};
+		Common::Ref<Assets::Shader> mCFAAEdgeShader = {};
+		Common::Ref<Assets::Shader> mCFAAGeomShader = {};
 		Common::Ref<Assets::Shader> mSkyShader = {};
-		Common::Shared<Platform::AGBuffer> mGBuffer = nullptr;
+		Common::Shared<Platform::GBuffer> mGBuffer = nullptr;
 		Math::Rect mViewportRect;
 		Math::Rect mViewportRectLast = mViewportRect;
 		Common::Ref<Assets::Image> mFinalOutput;

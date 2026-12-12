@@ -3,7 +3,7 @@
 #include <string>
 
 #include <Classes/ClassFactory.h>
-#include <Platform/ATexture.h>
+#include <Platform/RHI/ATexture.h>
 
 #include "Asset.h"
 

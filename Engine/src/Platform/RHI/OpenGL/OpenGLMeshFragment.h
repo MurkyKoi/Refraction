@@ -1,6 +1,6 @@
 #pragma once
 
-#include <Platform/AMeshFragment.h>
+#include <Platform/RHI/AMeshFragment.h>
 
 namespace Refraction::Engine::Platform {
 	class OpenGLMeshFragment : public AMeshFragment {

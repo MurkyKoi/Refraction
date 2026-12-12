@@ -2,8 +2,8 @@
 
 #include <Core/Common.h>
 #include <Core/LayerSystem.h>
-#include <Platform/AWindow.h>
-#include <Platform/ARenderingAPI.h>
+#include <Platform/RHI/AWindow.h>
+#include <Platform/RHI/ARenderingAPI.h>
 #include <Rendering/RenderLayer.h>
 #include <Physics/PhysicsLayer.h>
 #include <Interface/Project.h>

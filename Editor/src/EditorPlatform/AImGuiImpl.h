@@ -2,7 +2,7 @@
 
 #include <Core/Common.h>
 #include <Classes/Objects/AObject.h>
-#include <Platform/AWindow.h>
+#include <Platform/RHI/AWindow.h>
 #include <EditorPlatform/ImGuiFontRegistry.h>
 
 namespace Refraction::Editor::Platform {

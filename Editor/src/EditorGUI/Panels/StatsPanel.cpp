@@ -34,8 +34,8 @@ namespace Refraction::Editor::GUI {
 		const auto& project = EditorState::Temp.ProjectInstance;
 
 		float values[ImGuiImpl_DeltaHistoryMax] = {};
-		float average = 0.0f;
-		for (int i = 0; i < mDeltaHistory.size(); i++) {
+		auto average = 0.0f;
+		for (auto i = 0; i < mDeltaHistory.size(); i++) {
 			values[i] = mDeltaHistory[i];
 			average += mDeltaHistory[i];
 		}

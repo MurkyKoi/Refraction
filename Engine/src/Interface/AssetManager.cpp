@@ -21,8 +21,9 @@ namespace Refraction::Engine {
 			mAssetMap[uuid] = asset;
 			return asset;
 		} else {
-			Log::Project.Warn("Asset with UUID " + uuid.AsString() + " already exists, returning existing asset");
-			return mAssetMap.at(uuid);
+			const auto existing = mAssetMap.at(uuid);
+			Log::Project.Warn("Asset with UUID " + uuid.AsString() + " already exists (" + std::string(existing->GetSerialisedType()) + "), returning existing asset");
+			return existing;
 		}
 	}
 
@@ -53,12 +54,26 @@ namespace Refraction::Engine {
 	}
 
 	std::optional<std::filesystem::path> AssetManager::GetMetadataPath(std::filesystem::path assetPath) const {
-		const auto assetName = assetPath.filename().string();
-		// Make sure it's a full path before searching it
-		if (assetPath.string().find(mProjectPath.string()) == std::string::npos) assetPath = mProjectPath / "Assets" / assetPath;
-		for (const auto files = FileHandling::GetFilesOfExtInFolder(assetPath.parent_path(), RFCT_ASSET_METADATA_EXTENSION); auto& file : files) {
-			if (file.path().filename().string() == assetName) return std::make_optional(file.path());
+		const auto assetFilename = assetPath.filename().string();
+		const bool isRelativeName = assetPath.string().find(mProjectPath.string()) == std::string::npos;
+		if (isRelativeName) assetPath = mProjectPath / "Assets" / assetPath;
+
+		// Check if any sibling metadata files match
+		if (std::filesystem::exists(assetPath.parent_path())) {
+			for (const auto files = FileHandling::GetFilesOfExtInFolder(assetPath.parent_path(), RFCT_ASSET_METADATA_EXTENSION); auto& file : files) {
+				if (file.path().stem().string() == assetFilename) return std::make_optional(file.path());
+			}
 		}
+
+		// Traverse entire Assets folder if assetPath is relative
+		if (isRelativeName && std::filesystem::exists(mProjectPath / "Assets")) {
+			for (const auto& entry : std::filesystem::recursive_directory_iterator(mProjectPath / "Assets")) {
+				if (entry.is_regular_file() && entry.path().extension() == RFCT_ASSET_METADATA_EXTENSION && entry.path().stem().string() == assetFilename) {
+					return std::make_optional(entry.path());
+				}
+			}
+		}
+
 		return std::nullopt;
 	}
 

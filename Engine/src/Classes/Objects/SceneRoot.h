@@ -21,7 +21,7 @@ namespace Refraction::Objects {
 		nlohmann::json Serialise() override;
 		void Deserialise(std::string serialised) override;
 
-		std::string GetSerialisedType() override { return "SceneRoot"; }
+		std::string_view GetSerialisedType() override { return "SceneRoot"; }
 	private:
 		double mPhysicsDelta = 1 / 60;
 		double mRenderDelta = 1 / 60;

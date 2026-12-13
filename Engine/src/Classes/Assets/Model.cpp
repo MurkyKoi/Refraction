@@ -8,6 +8,8 @@
 
 #include "Model.h"
 
+#include <Interface/AssetImporter.h>
+
 namespace Refraction::Assets {
 	static void ProcessNode(const std::string& sourcePath, std::vector<Common::Ref<Material>>& materials, std::vector<Common::Shared<Engine::Platform::AMeshFragment>>& fragments, const aiNode* node, const aiScene* scene);
 	static Common::Shared<Engine::Platform::AMeshFragment> ProcessMesh(const std::vector<Common::Ref<Material>> &materials, const aiMesh *mesh);
@@ -58,17 +60,20 @@ namespace Refraction::Assets {
 		return Engine::Platform::AMeshFragment::MakeMeshFragment(vertices, indices, materials[mesh->mMaterialIndex]);
 	}
 
-	std::vector<Common::Ref<Image>> LoadMaterialTextures(const std::string &sourcePath, const aiMaterial *mat, const aiTextureType type) {
+	std::vector<Common::Ref<Image>> LoadMaterialTextures(const std::filesystem::path& sourcePath, const aiMaterial* mat, const aiTextureType type) {
 		std::vector<Common::Ref<Image>> textures;
 		Engine::AssetManager::Try([&](const Common::Shared<Engine::AssetManager>& assetManager) {
 			for (unsigned int i = 0; i < mat->GetTextureCount(type); i++) {
 				aiString str;
 				mat->GetTexture(type, i, &str);
 
-				std::string fullPath = sourcePath + "/" + str.C_Str();
+				const std::filesystem::path fullPath = sourcePath / std::string(str.C_Str());
 
 				auto texture = assetManager->GetAsset<Image>(fullPath);
-				textures.push_back(texture);
+				if (texture.expired() && std::filesystem::exists(fullPath)) {
+					if (const UUIDValue importedUUID = Engine::AssetImporter::Import(fullPath)) texture = assetManager->GetAsset<Image>(importedUUID);
+				}
+				if (!texture.expired()) textures.push_back(texture);
 			}
 		});
 		return textures;
@@ -96,6 +101,8 @@ namespace Refraction::Assets {
 			return;
 		}
 
+		Log::Project.Info("Loading model " + meta->AssetPath.filename().string());
+
 		Assimp::Importer import;
 		const aiScene* scene = import.ReadFile(meta->AssetPath.string(), aiProcess_Triangulate | aiProcess_FlipUVs);
 
@@ -104,10 +111,10 @@ namespace Refraction::Assets {
 			return;
 		}
 
-		const auto importSourcePath = meta->AssetPath.string().substr(0, meta->AssetPath.string().find_last_of('/'));
+		const auto importSourcePath = meta->AssetPath.parent_path();
 
 		// Create materials
-		Log::Project.Info("Parsing materials at {}", importSourcePath);
+		Log::Project.Info("Parsing materials at {}", importSourcePath.string());
 		if (scene->mNumMaterials > 0) {
 			for (unsigned int i = 0; i < scene->mNumMaterials; i++) {
 				const auto importMat = scene->mMaterials[i];
@@ -120,13 +127,9 @@ namespace Refraction::Assets {
 				const auto mat = matWeak.lock();
 
 				if (auto diffuseMaps = LoadMaterialTextures(importSourcePath, importMat, aiTextureType_DIFFUSE); !diffuseMaps.empty()) mat->mDiffuse = diffuseMaps[0];
-				else {
-					Log::SWarn("Imported material does not associate with any diffuse textures, using default texture.");
-				}
+				else Log::SWarn("Imported material does not associate with any diffuse textures, using default texture.");
 				if (auto specularMaps = LoadMaterialTextures(importSourcePath, importMat, aiTextureType_SPECULAR); !specularMaps.empty()) mat->mSpecular = specularMaps[0];
-				else {
-					Log::SWarn("Imported material does not associate with any specular textures, using default texture.");
-				}
+				else Log::SWarn("Imported material does not associate with any specular textures, using default texture.");
 				mMaterials.push_back(matWeak);
 			}
 		} else { // Create default material
@@ -139,7 +142,7 @@ namespace Refraction::Assets {
 
 		// Load meshes
 		Log::SInfo("Parsing mesh data...");
-		ProcessNode(importSourcePath, mMaterials, mFragments, scene->mRootNode, scene);
+		ProcessNode(importSourcePath.string(), mMaterials, mFragments, scene->mRootNode, scene);
 	}
 
 	// TODO: Save material files with mesh

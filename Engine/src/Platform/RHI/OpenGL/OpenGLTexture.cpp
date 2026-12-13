@@ -10,18 +10,44 @@ namespace Refraction::Engine::Platform {
 		stbi_set_flip_vertically_on_load(true);
 		int w, h, c;
 		if (unsigned char* data = stbi_load(path.string().c_str(), &w, &h, &c, 0)) {
+			GLenum format = GL_RGB;
+			auto internalFormat = GL_RGB8;
+			auto texFormat = TextureFormat::RGB8;
+			if (c == 1) {
+				format = GL_RED;
+				internalFormat = GL_R8;
+				texFormat = TextureFormat::R8;
+			} else if (c == 2) {
+				format = GL_RG;
+				internalFormat = GL_RG8;
+				texFormat = TextureFormat::RGB8; // Should probably add an RG8 format later
+			} else if (c == 4) {
+				format = GL_RGBA;
+				internalFormat = GL_RGBA8;
+				texFormat = TextureFormat::RGBA8;
+			}
+
 			auto texStruct = TextureStructure{
 				.Width = w,
 				.Height = h,
-				.Format = TextureFormat::RGB8,
+				.Format = texFormat,
 				.Filtering = TextureFiltering::POINT,
 				.MipmapMode = TextureMipmapMode::BILINEAR,
 			};
 			auto newTex = Common::NewShared<OpenGLTexture>(texStruct);
 			newTex->Activate(0);
-			const GLenum format = (c == 4) ? GL_RGBA : GL_RGB;
-			const GLint internalFormat = (c == 4) ? GL_RGBA8 : GL_RGB8;
+
+			// Change alignment for textures with dimensions not divisible by 4
+			glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 			glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, w, h, 0, format, GL_UNSIGNED_BYTE, data);
+			glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+
+			// Swizzle grayscale textures so RGB are equal
+			if (c == 1) {
+				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_G, GL_RED);
+				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_B, GL_RED);
+			}
+
 			glGenerateMipmap(GL_TEXTURE_2D);
 
 			// Enable wrapping (repeat)
@@ -31,10 +57,8 @@ namespace Refraction::Engine::Platform {
 			stbi_image_free(data);
 
 			return newTex;
-		} else {
-			Log::Render.Error("Failed to create texture from path " + path.string() + ": " + stbi_failure_reason());
-			stbi_image_free(data);
 		}
+		Log::Render.Error("Failed to create texture from path " + path.string() + ": " + stbi_failure_reason());
 		return nullptr;
 	}
 

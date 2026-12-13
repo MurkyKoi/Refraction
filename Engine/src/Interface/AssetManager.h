@@ -12,7 +12,7 @@ namespace Refraction::Engine {
 	// Singleton that handles the AssetMap and Assets directory
 	class AssetManager : public Singleton<AssetManager> {
 	public:
-		AssetManager(std::filesystem::path projectPath) : mProjectPath(std::move(projectPath)) {}
+		explicit AssetManager(std::filesystem::path projectPath) : mProjectPath(std::move(projectPath)) {}
 		~AssetManager() = default;
 
 		// Get asset by UUID
@@ -20,7 +20,7 @@ namespace Refraction::Engine {
 		Common::Ref<AssetType> GetAsset(const UUIDValue uuid) {
 			if (mAssetMap.contains(uuid)) return Common::NewRef<AssetType>(std::dynamic_pointer_cast<AssetType>(mAssetMap.at(uuid)));
 			// Asset isn't in memory, try finding and loading it
-			if (auto metaPath = FindMetadataFile(uuid); std::filesystem::exists(metaPath)) {
+			if (const auto metaPath = FindMetadataFile(uuid); std::filesystem::exists(metaPath)) {
 				Log::SInfo("Asset with UUID " + std::to_string(uuid) + " is unloaded, registering now");
 				return Common::NewRef<AssetType>(std::dynamic_pointer_cast<AssetType>(RegisterAsset(metaPath).lock()));
 			}
@@ -29,15 +29,19 @@ namespace Refraction::Engine {
 
 		// Get asset by path
 		template <typename AssetType> requires Common::DerivesFrom<Assets::Asset, AssetType>
-		Common::Ref<AssetType> GetAsset(std::filesystem::path assetPath) {
-			// If invalid path, try appending to assets directory path
-			if (!IsValidAsset(assetPath)) assetPath = mProjectPath / "Assets" / assetPath;
+		Common::Ref<AssetType> GetAsset(std::filesystem::path assetPath, const bool warnIfMissing = true) {
+			const bool isBareName = !assetPath.has_parent_path();
+			// If relative path, convert into absolute path
+			if (assetPath.string().find(mProjectPath.string()) == std::string::npos) {
+				assetPath = mProjectPath / "Assets" / assetPath;
+			}
 			for (auto &val: mAssetMap | std::views::values) {
 				const auto& asset = val;
 				auto metaWeak = FetchMetadata(asset->GetUUID());
 				if (metaWeak.expired()) continue;
 				const auto meta = metaWeak.lock();
-				if (meta->AssetPath == assetPath) {
+				// Match either full path or filename if just the asset name was passed
+				if (meta->AssetPath == assetPath || (isBareName && meta->AssetPath.filename() == assetPath.filename())) {
 					return Common::NewRef<AssetType>(std::dynamic_pointer_cast<AssetType>(asset));
 				}
 			}
@@ -45,16 +49,16 @@ namespace Refraction::Engine {
 			if (IsValidAsset(assetPath)) {
 				const auto metaPath = GetMetadataPath(assetPath);
 				if (!metaPath) {
-					Log::SWarn("Failed to get asset metadata from path " + metaPath->string());
+					if (warnIfMissing) Log::SWarn("Failed to get asset metadata from path " + assetPath.string());
 					return {};
 				}
 				Log::SInfo("Asset at path " + assetPath.string() + " is unloaded, registering now");
 				return Common::NewRef<AssetType>(std::dynamic_pointer_cast<AssetType>(RegisterAsset(metaPath.value()).lock()));
 			}
-			Log::SWarn("Failed to get asset from path " + assetPath.string());
+			if (warnIfMissing) Log::SWarn("Failed to get asset from path " + assetPath.string());
 			return {};
 		}
-		Common::Ref<Assets::Asset> GetAsset(const std::filesystem::path &assetPath) { return GetAsset<Assets::Asset>(assetPath); }
+		Common::Ref<Assets::Asset> GetAsset(const std::filesystem::path &assetPath, const bool warnIfMissing = true) { return GetAsset<Assets::Asset>(assetPath, warnIfMissing); }
 
 		// Attempts to fetch an asset's metadata with the given UUID
 		template <typename MetadataType> requires Common::DerivesFrom<Assets::AssetMetadata, MetadataType>
@@ -62,7 +66,7 @@ namespace Refraction::Engine {
 			// Try searching map
 			if (mMetadataMap.contains(uuid)) return Common::NewRef<MetadataType>(std::dynamic_pointer_cast<MetadataType>(mMetadataMap.at(uuid)));
 			// Not loaded, try deep search on disk
-			auto meta = RecursiveFindMetadataByUUID(mProjectPath / "Assets", uuid);
+			const auto meta = RecursiveFindMetadataByUUID(mProjectPath / "Assets", uuid);
 			if (meta) {
 				// Save in memory
 				mMetadataMap[uuid] = meta;
@@ -80,10 +84,9 @@ namespace Refraction::Engine {
 				base->MakeVolatile();
 				mAssetMap[base->GetUUID()] = newAsset;
 				return newAsset;
-			} else {
-				Log::SError("MakeVolatile was passed an invalid Asset type");
-				return {};
 			}
+			Log::SError("MakeVolatile was passed an invalid Asset type");
+			return {};
 		}
 
 		// Loads all assets into memory using their metadata under the project folder
@@ -109,9 +112,9 @@ namespace Refraction::Engine {
 		Common::Shared<Assets::AssetMetadata> LoadMetadata(const std::filesystem::path& metadataPath);
 
 		// Attempts to find an asset's metadata file with the given UUID
-		inline std::filesystem::path FindMetadataFile(UUIDValue uuid) {
-			auto metaRef = FetchMetadata(uuid);
-			if (auto meta = metaRef.lock()) return meta->GetPath();
+		std::filesystem::path FindMetadataFile(const UUIDValue uuid) {
+			const auto metaRef = FetchMetadata(uuid);
+			if (const auto meta = metaRef.lock()) return meta->GetPath();
 			return "";
 		}
 	};

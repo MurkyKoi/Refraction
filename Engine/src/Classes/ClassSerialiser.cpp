@@ -155,10 +155,10 @@ namespace Refraction::Utilities {
 	}
 	json ClassSerialiser::Serialise(const Math::Transform& transform) {
 		json result;
-		result["SpatialPosition"]["GridIndex"] = Serialise(transform.mSpatialPosition.GridIndex);
-		result["SpatialPosition"]["CellPosition"] = Serialise(transform.mSpatialPosition.CellPosition);
-		result["Orientation"] = Serialise(transform.mOrientation);
-		result["Scale"] = Serialise(transform.mScale);
+		result["SpatialPosition"]["GridIndex"] = Serialise(transform.Position.VoxelPosition);
+		result["SpatialPosition"]["CellPosition"] = Serialise(transform.Position.VoxelOffset);
+		result["Orientation"] = Serialise(transform.Orientation);
+		result["Scale"] = Serialise(transform.Scale);
 		return result;
 	}
 	Math::Vector2 ClassSerialiser::DeserialiseVector2(json data) {
@@ -223,10 +223,10 @@ namespace Refraction::Utilities {
 	}
 	Math::Transform ClassSerialiser::DeserialiseTransform(json data) {
 		Math::Transform result;
-		result.mSpatialPosition.GridIndex = DeserialiseVector3(data.at("SpatialPosition").at("GridIndex"));
-		result.mSpatialPosition.CellPosition = DeserialiseVector3(data.at("SpatialPosition").at("CellPosition"));
-		result.mOrientation = DeserialiseQuaternion(data.at("Orientation"));
-		result.mScale = DeserialiseVector3(data.at("Scale"));
+		result.Position.VoxelPosition = DeserialiseVector3(data.at("SpatialPosition").at("GridIndex"));
+		result.Position.VoxelOffset = DeserialiseVector3(data.at("SpatialPosition").at("CellPosition"));
+		result.Orientation = DeserialiseQuaternion(data.at("Orientation"));
+		result.Scale = DeserialiseVector3(data.at("Scale"));
 		return result;
 	}
 	Math::Transform ClassSerialiser::DeserialiseTransform(const std::string& serialisedData) {

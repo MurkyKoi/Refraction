@@ -77,8 +77,8 @@ namespace Refraction::Editor::GUI {
 		if (ImGui::TreeNode("Camera")) {
 			ImGui::Text(std::format("Camera frustum: {}", camera->mFrustum.ToString({ .AsInt = false, .Pretty = false })));
 			ImGui::Text(std::format("Camera speed: {}", Settings::CurrentSettings->Controls.CameraSpeed));
-			ImGui::Text(std::format("Camera grid index: {}", camera->mTransform.mSpatialPosition.GridIndex.ToString({ .AsInt = true, .Pretty = false })));
-			ImGui::Text(std::format("Camera cell position: {}", camera->mTransform.mSpatialPosition.CellPosition.ToString({ .AsInt = false, .Pretty = false })));
+			ImGui::Text(std::format("Camera grid index: {}", camera->mTransform.Position.VoxelPosition.ToString({ .AsInt = true, .Pretty = false })));
+			ImGui::Text(std::format("Camera cell position: {}", camera->mTransform.Position.VoxelOffset.ToString({ .AsInt = false, .Pretty = false })));
 			ImGui::Text(std::format("Camera world position: {}", camera->mTransform.GetWorldPosition().ToString({ .AsInt = false, .Pretty = false })));
 			ImGui::Text(std::format("Camera forward vector: {}", camera->mTransform.GetForwardVector().ToString({ .AsInt = false, .Pretty = false })));
 			ImGui::TreePop();

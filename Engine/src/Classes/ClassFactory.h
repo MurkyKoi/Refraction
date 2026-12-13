@@ -41,7 +41,7 @@ namespace Refraction::Engine {
     	typedef std::function<Common::Shared<Components::AComponent>()> ComponentCtor;
 
     	template<typename Type>
-    	static std::string FindSerialisedTypeName() {
+    	static std::string_view FindSerialisedTypeName() {
     		const auto key = typeid(Type).name();
 		    if (const auto& registry = GetSerialisedNameRegistry(); registry.contains(key)) {
 		    	return registry.at(key);
@@ -57,7 +57,7 @@ namespace Refraction::Engine {
     		return true;
     	}
 
-    	static Common::Shared<Assets::Asset> CreateAsset(const std::string& metatype) {
+    	static Common::Shared<Assets::Asset> CreateAsset(const std::string_view metatype) {
     		auto& registry = GetAssetFactoryRegistry();
 		    if (const auto it = registry.find(metatype); it != registry.end()) return it->second();
     		return nullptr;
@@ -71,7 +71,7 @@ namespace Refraction::Engine {
     		return true;
     	}
 
-    	static Common::Shared<Objects::AObject> CreateObject(const std::string& metatype) {
+    	static Common::Shared<Objects::AObject> CreateObject(const std::string_view metatype) {
     		auto& registry = GetObjectFactoryRegistry();
     		if (const auto it = registry.find(metatype); it != registry.end()) return it->second();
     		return nullptr;
@@ -85,27 +85,27 @@ namespace Refraction::Engine {
     		return true;
     	}
 
-    	static Common::Shared<Components::AComponent> CreateComponent(const std::string& metatype) {
+    	static Common::Shared<Components::AComponent> CreateComponent(const std::string_view metatype) {
     		auto& registry = GetComponentFactoryRegistry();
     		if (const auto it = registry.find(metatype); it != registry.end()) return it->second();
     		return nullptr;
     	}
     private:
     	// Stores `[typeid(type).name()] = typeObj.GetSerialisedType()`
-    	static std::unordered_map<std::string, std::string>& GetSerialisedNameRegistry() {
-    		static std::unordered_map<std::string, std::string> instance;
+    	static std::unordered_map<std::string, std::string_view>& GetSerialisedNameRegistry() {
+    		static std::unordered_map<std::string, std::string_view> instance;
     		return instance;
     	}
-    	static std::unordered_map<std::string, AssetCtor>& GetAssetFactoryRegistry() {
-    		static std::unordered_map<std::string, AssetCtor> instance;
+    	static std::unordered_map<std::string_view, AssetCtor>& GetAssetFactoryRegistry() {
+    		static std::unordered_map<std::string_view, AssetCtor> instance;
     		return instance;
     	}
-    	static std::unordered_map<std::string, ObjectCtor>& GetObjectFactoryRegistry() {
-    		static std::unordered_map<std::string, ObjectCtor> instance;
+    	static std::unordered_map<std::string_view, ObjectCtor>& GetObjectFactoryRegistry() {
+    		static std::unordered_map<std::string_view, ObjectCtor> instance;
     		return instance;
     	}
-    	static std::unordered_map<std::string, ComponentCtor>& GetComponentFactoryRegistry() {
-    		static std::unordered_map<std::string, ComponentCtor> instance;
+    	static std::unordered_map<std::string_view, ComponentCtor>& GetComponentFactoryRegistry() {
+    		static std::unordered_map<std::string_view, ComponentCtor> instance;
     		return instance;
     	}
     };

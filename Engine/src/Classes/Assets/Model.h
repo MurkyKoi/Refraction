@@ -26,7 +26,7 @@ namespace Refraction::Assets {
 		Model() = default;
 		~Model() override = default;
 
-		std::string GetSerialisedType() override { return "ModelAsset"; }
+		std::string_view GetSerialisedType() override { return "ModelAsset"; }
 		MetadataType GetMetadataType() override { return MetadataType::Model; }
 	protected:
 		std::vector<Common::Ref<Material>> mMaterials;

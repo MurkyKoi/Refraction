@@ -8,19 +8,34 @@
 #include "PropertiesPanel.h"
 
 namespace Refraction::Editor::GUI {
+	static void DrawReadOnlyLabeledString(const std::string& label, const std::string_view textID, std::string value) {
+		ImGui::Text(label.c_str()); ImGui::SameLine();
+		ImGui::BeginDisabled();
+		ImGui::InputText(textID.data(), value.data(), value.size(), ImGuiInputFlags_None, nullptr, nullptr);
+		ImGui::EndDisabled();
+	}
+
 	static bool ResetRotationCache = false;
 	static UUIDValue LastSelectedUUID = 0;
 	static void DrawTransformControls(Math::Transform& transform, std::string uid) {
-		if (ImGui::TreeNodeEx("Transform", ImGuiTreeNodeFlags_DefaultOpen)) {
+		if (ImGui::TreeNodeEx(std::format("Transform##{}", uid).c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
 			constexpr ImGuiSliderFlags flags = ImGuiSliderFlags_ColorMarkers;
- 
-			auto& cellPos = transform.mSpatialPosition.CellPosition;
-			float guiPos[3] = { cellPos.x, cellPos.y, cellPos.z };
-			ImGui::Text("Position");
-			ImGui::DragFloat3(std::format("##Position_{}", uid).c_str(), guiPos, 0.01f, 0, 0, "%.3f", flags);
-			cellPos.x = guiPos[0];
-			cellPos.y = guiPos[1];
-			cellPos.z = guiPos[2];
+
+			auto& voxelPos = transform.Position.VoxelPosition;
+			int guiPos[3] = { static_cast<int>(voxelPos.x), static_cast<int>(voxelPos.y), static_cast<int>(voxelPos.z) };
+			ImGui::Text("Voxel Position");
+			ImGui::DragInt3(std::format("##VoxelPosition_{}", uid).c_str(), guiPos, 0.01f, 0, 0, "%d", flags);
+			voxelPos.x = guiPos[0];
+			voxelPos.y = guiPos[1];
+			voxelPos.z = guiPos[2];
+			auto& cellPos = transform.Position.VoxelOffset;
+			float guiPosF[3] = { cellPos.x, cellPos.y, cellPos.z };
+			ImGui::Text("Voxel Offset");
+			ImGui::DragFloat3(std::format("##VoxelOffset_{}", uid).c_str(), guiPosF, 0.01f, 0, 0, "%.3f", flags);
+			cellPos.x = guiPosF[0];
+			cellPos.y = guiPosF[1];
+			cellPos.z = guiPosF[2];
+
 			ImGui::Text("Rotation");
 			static auto rotation = Math::Vector3();
 
@@ -29,20 +44,18 @@ namespace Refraction::Editor::GUI {
 				rotation.x = guiRot[0];
 				rotation.y = guiRot[1];
 				rotation.z = guiRot[2];
-				transform.mOrientation = Math::Quaternion::FromEulerAngles(rotation);
+				transform.Orientation = Math::Quaternion::FromEulerAngles(rotation);
 			} else if (!ImGui::IsItemActive() || ResetRotationCache) {
-				rotation = transform.mOrientation.ToEulerAngles();
+				rotation = transform.Orientation.ToEulerAngles();
 				ResetRotationCache = false;
 			}
-			auto& scale = transform.mScale;
+			auto& scale = transform.Scale;
 			float guiScale[3] = { scale.x, scale.y, scale.z };
 			ImGui::Text("Scale");
 			ImGui::DragFloat3(std::format("##Scale_{}", uid).c_str(), guiScale, 0.01f, 0, 0, "%.3f", flags);
 			scale.x = guiScale[0];
 			scale.y = guiScale[1];
 			scale.z = guiScale[2];
-
-			ImGui::Text(std::format("As Matrix4: {}", transform.ToMatrix().ToString({ .Pretty = true })));
 
 			ImGui::TreePop();
 		}
@@ -53,23 +66,21 @@ namespace Refraction::Editor::GUI {
 		const std::string compFullTypeName = typeid(component).name();
 		const auto compTypeName = compFullTypeName.substr(compFullTypeName.find_last_of(':') + 1);
 		ImGui::Text("Component Type: " + compTypeName);
-		ImGui::Text("UUID: " + component->GetUUID().AsString());
+		auto uuidStr = component->GetUUID().AsString();
+		DrawReadOnlyLabeledString("UUID", std::format("##UUID_{}", uuidStr).c_str(), uuidStr);
 
 		if (const auto asMesh = Common::AsA<Components::Mesh>(component)) {
 			const auto model = asMesh->mModel.lock();
+			std::string pathStr;
 			if (model) {
 				Common::Ref<Assets::ModelMetadata> metaWeak;
 				Engine::AssetManager::Try([&](const Common::Shared<Engine::AssetManager>& manager) {
 					metaWeak = manager->FetchMetadata<Assets::ModelMetadata>(model->GetUUID());
 				});
-				if (const auto meta = metaWeak.lock()) {
-					ImGui::Text("Mesh Source: " + meta->AssetPath.string());
-				} else {
-					ImGui::Text("Mesh Source:");
-				}
-			} else {
-				ImGui::Text("Mesh Source:");
+				if (const auto meta = metaWeak.lock()) pathStr = meta->AssetPath.string();
 			}
+
+			DrawReadOnlyLabeledString("Mesh Path", std::format("##MeshPath_{}", uuidStr).c_str(), pathStr);
 			ImGui::Spacing();
 			DrawTransformControls(asMesh->mTransform, "Mesh");
 		} else if (const auto asPhysics = Common::AsA<Components::APhysics>(component)) {
@@ -123,10 +134,11 @@ namespace Refraction::Editor::GUI {
 				LastSelectedUUID = uuid.AsInt();
 				ResetRotationCache = true;
 			}
-			ImGui::Text("UUID: " + uuid.AsString());
+
+			auto uuidStr = uuid.AsString();
+			DrawReadOnlyLabeledString("UUID", std::format("##UUID_{}", uuidStr).c_str(), uuidStr);
 			ImGui::Separator();
 
-			ImGui::Text(std::format("World Transform: {}", obj->GetWorldTransform().ToString({ .Pretty = true })));
 			DrawTransformControls(obj->mTransform, "Object");
 
 			ImGui::Separator();

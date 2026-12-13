@@ -10,7 +10,7 @@ namespace Refraction::Assets {
 		// Returns a new copy of the assembly
 		Common::Shared<Objects::AObject> Get() const;
 
-		std::string GetSerialisedType() override { return "Assembly"; }
+		std::string_view GetSerialisedType() override { return "Assembly"; }
 	private:
 		// Serialises an object tree
 		static std::string Serialise(const Common::Shared<Objects::AObject> &root);

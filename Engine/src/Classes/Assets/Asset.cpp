@@ -11,7 +11,7 @@ namespace Refraction::Assets {
 	Common::Shared<AssetMetadata> AssetMetadata::CastedDeserialise(const std::string& data) {
 		MetadataType metaType;
 		Utilities::ClassSerialiser::TryParseJSON(data, [&](nlohmann::json& json) {
-			for (int i = 0; i < static_cast<int>(MetadataType::COUNT); i++) {
+			for (auto i = 0; i < static_cast<int>(MetadataType::COUNT); i++) {
 				if (json["MetadataType"] == MetadataTypeName[i]) {
 					metaType = static_cast<MetadataType>(i);
 					break;
@@ -41,7 +41,7 @@ namespace Refraction::Assets {
 
 	std::filesystem::path AssetMetadata::GetPath() const {
 		if (AssetPath.empty()) return "";
-		return AssetPath.stem().string() + RFCT_ASSET_METADATA_EXTENSION;
+		return AssetPath.filename().string() + RFCT_ASSET_METADATA_EXTENSION;
 	}
 
 	nlohmann::json AssetMetadata::Serialise() {

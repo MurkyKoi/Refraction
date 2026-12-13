@@ -25,11 +25,11 @@ namespace Refraction::Objects {
 		auto translateDelta = Math::Vector3();
 		if (abs(dirInput.z) > 0.0f) translateDelta += mTransform.GetForwardVector() * (dirInput.z * cameraSpeed);
 		if (abs(dirInput.y) > 0.0f) translateDelta += mTransform.GetUpVector() * (dirInput.y * cameraSpeed);
-		if (abs(dirInput.x) > 0.0f) translateDelta -= mTransform.GetRightVector() * (dirInput.x * cameraSpeed);
+		if (abs(dirInput.x) > 0.0f) translateDelta += mTransform.GetRightVector() * (dirInput.x * cameraSpeed);
 		mTransform.Translate(translateDelta);
 
 		// Rotate camera
-		mPitch -= angInput.x * cameraSensitivity;
+		mPitch += angInput.x * cameraSensitivity;
 		mYaw -= angInput.y * cameraSensitivity;
 
 		if (mPitch > 89.0f) mPitch = 89.0f;
@@ -37,10 +37,8 @@ namespace Refraction::Objects {
 
 		const auto qAbsYaw = Math::Quaternion::FromAxisAngle(mYaw, Math::Vector3::Up());
 		const auto qAbsPitch = Math::Quaternion::FromAxisAngle(mPitch, Math::Vector3::Right());
-		mTransform.mOrientation = qAbsYaw * qAbsPitch;
-		mTransform.mOrientation.Normalize();
-
-		mCameraTarget = mTransform.GetWorldPosition() + mTransform.GetForwardVector();
+		mTransform.Orientation = qAbsYaw * qAbsPitch;
+		mTransform.Orientation.Normalize();
 	}
 
 	nlohmann::json Camera::Serialise() {

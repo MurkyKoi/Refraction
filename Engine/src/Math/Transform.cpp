@@ -6,40 +6,71 @@
 namespace RUtil = Refraction::Utilities;
 
 namespace Refraction::Math {
-	void SpatialPosition::Translate(const Vector3& delta) {
-		CellPosition += delta;
-		while (CellPosition.x < 0) {
-			GridIndex.x -= 1;
-			CellPosition.x += SpatialCellSize;
+	SpatialPoint SpatialPoint::FromWorld(Vector3 worldVec) {
+		constexpr auto axisMax = SpatialVoxelSize / 2;
+		SpatialPoint result;
+
+		// Get voxel
+		const auto voxelPos = (worldVec * (1.0f / axisMax)).Truncated();
+
+		// Get voxel offset
+		worldVec -= voxelPos * SpatialVoxelSize;
+
+		result.VoxelPosition = voxelPos;
+		result.VoxelOffset = worldVec;
+
+		// Nudge back one voxel if any axis is negative
+		if(result.VoxelOffset.x < -axisMax) {
+			result.VoxelPosition.x -= 1;
+			result.VoxelOffset.x += SpatialVoxelSize;
 		}
-		while (CellPosition.x > SpatialCellSize) {
-			GridIndex.x += 1;
-			CellPosition.x -= SpatialCellSize;
+		if(result.VoxelOffset.y < -axisMax) {
+			result.VoxelPosition.y -= 1;
+			result.VoxelOffset.y += SpatialVoxelSize;
 		}
-		while (CellPosition.y < 0) {
-			GridIndex.y -= 1;
-			CellPosition.y += SpatialCellSize;
+		if(result.VoxelOffset.z < -axisMax) {
+			result.VoxelPosition.z -= 1;
+			result.VoxelOffset.z += SpatialVoxelSize;
 		}
-		while (CellPosition.y > SpatialCellSize) {
-			GridIndex.y += 1;
-			CellPosition.y -= SpatialCellSize;
-		}
-		while (CellPosition.z < 0) {
-			GridIndex.z -= 1;
-			CellPosition.z += SpatialCellSize;
-		}
-		while (CellPosition.z > SpatialCellSize) {
-			GridIndex.z += 1;
-			CellPosition.z -= SpatialCellSize;
-		}
+
+		return result;
+	}
+
+	void SpatialPoint::Translate(const SpatialPoint& delta) {
+		VoxelPosition += delta.VoxelPosition;
+		VoxelOffset += delta.VoxelOffset;
+
+		// Offset may have gone out of bounds, so calculate a new delta
+		const auto [overPosition, overOffset] = FromWorld(VoxelOffset);
+
+		VoxelPosition += overPosition;
+		VoxelOffset = overOffset;
+	}
+
+	SpatialPoint SpatialPoint::DistanceFrom(const SpatialPoint& other) const {
+		// Get offset distance
+		const auto thisVoxelOffset = VoxelOffset;
+		const auto otherVoxelOffset = other.VoxelOffset;
+		const Vector3 voxelOffsetDiff = thisVoxelOffset - otherVoxelOffset;
+
+		// Get voxel distance
+		const auto thisVoxelPos = VoxelPosition;
+		const auto otherVoxelPos = other.VoxelPosition;
+		const Vector3 voxelPosDiff = thisVoxelPos - otherVoxelPos;
+
+		// Combine
+		SpatialPoint result;
+		result.VoxelPosition = voxelPosDiff;
+		result.VoxelOffset = voxelOffsetDiff;
+		return result;
 	}
 
 
 	Transform::Transform() {
-		mSpatialPosition.GridIndex = Vector3(0);
-		mSpatialPosition.CellPosition = Vector3(0.0f);
-		mOrientation = Quaternion();
-		mScale = Vector3(1.0f);
+		Position.VoxelPosition = Vector3(0);
+		Position.VoxelOffset = Vector3(0.0f);
+		Orientation = Quaternion();
+		Scale = Vector3(1.0f);
 	}
 
 	Transform::Transform(const Vector3& pos) : Transform() {
@@ -54,25 +85,25 @@ namespace Refraction::Math {
 
 	Transform Transform::FromMatrix(Matrix4 mat) {
 		Transform result(mat.GetTranslation());
-		result.mOrientation = Quaternion(mat.ToQuaternion());
-		result.mScale = mat.GetScale();
+		result.Orientation = Quaternion(mat.ToQuaternion());
+		result.Scale = mat.GetScale();
 		return result;
 	}
 
 	void Transform::Rotate(const float angle, const Vector3& axis) {
-		mOrientation *= Quaternion::FromAxisAngle(angle, axis);
+		Orientation *= Quaternion::FromAxisAngle(angle, axis);
 	}
 
 	void Transform::Rotate(const Vector3& delta) {
-		mOrientation *= Quaternion::FromEulerAngles(delta);
+		Orientation *= Quaternion::FromEulerAngles(delta);
 	}
 
 	void Transform::Rotate(const Quaternion& delta) {
-		mOrientation *= delta;
+		Orientation *= delta;
 	}
 
-	void Transform::Scale(const Vector3& delta) {
-		mScale += delta;
+	void Transform::AdjustScale(const Vector3& delta) {
+		Scale += delta;
 	}
 
 	void Transform::LookAt(const Vector3& target, const Vector3& targetUp) {
@@ -84,8 +115,8 @@ namespace Refraction::Math {
 	}
 
 	Matrix4 Transform::ToMatrix() const {
-		const auto scale = Matrix4::FromScale(mScale);
-		const auto rotation = Matrix4::FromRotation(mOrientation);
+		const auto scale = Matrix4::FromScale(Scale);
+		const auto rotation = Matrix4::FromRotation(Orientation);
 		const auto translation = Matrix4::FromTranslation(GetWorldPosition());
 		return scale * rotation * translation;
 	}

@@ -134,35 +134,14 @@ namespace Refraction::Math {
 
 		void Normalize();
 
-		// [[nodiscard]] Vector3 Forward() const {
-		// 	return *this * Vector3(0.0f, 0.0f, 1.0f);
-		// }
-		// [[nodiscard]] Vector3 Up() const {
-		// 	return *this * Vector3(0.0f, 1.0f, 0.0f);
-		// }
-		// [[nodiscard]] Vector3 Right() const {
-		// 	return *this * Vector3(1.0f, 0.0f, 0.0f);
-		// }
 		[[nodiscard]] Vector3 Forward() const {
-			return {
-				2.0f * (x * z + w * y),
-				2.0f * (y * z - w * x),
-				1.0f - 2.0f * (x * x + y * y)
-			};
+			return *this * Vector3::Front();
 		}
 		[[nodiscard]] Vector3 Up() const {
-			return {
-				2.0f * (x * y - w * z),
-				1.0f - 2.0f * (x * x + z * z),
-				2.0f * (y * z + w * x)
-			};
+			return *this * Vector3::Up();
 		}
 		[[nodiscard]] Vector3 Right() const {
-			return {
-				1.0f - 2.0f * (y * y + z * z),
-				2.0f * (x * y + w * z),
-				2.0f * (x * z - w * y)
-			};
+			return *this * Vector3::Right();
 		}
 
 		[[nodiscard]] Vector3 ToEulerAngles() const;

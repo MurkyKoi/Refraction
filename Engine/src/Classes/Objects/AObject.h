@@ -95,7 +95,7 @@ namespace Refraction::Objects {
 		// Loads data from the provided serialised object
 		virtual void Deserialise(std::string serialised);
 
-		std::string GetSerialisedType() override { return "AObject"; }
+		std::string_view GetSerialisedType() override { return "AObject"; }
 	protected:
 		std::string mClassName;
 		ComponentList mComponents;

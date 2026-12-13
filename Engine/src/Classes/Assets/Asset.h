@@ -63,13 +63,14 @@ namespace Refraction::Assets {
 		// Note: Will reset the data of the asset in memory
 		void MakeVolatile();
 
-		std::string GetSerialisedType() override { return "Asset"; }
+		std::string_view GetSerialisedType() override { return "Asset"; }
+		std::string_view GetDisplayName() { return mDisplayName; }
 		virtual MetadataType GetMetadataType() { return MetadataType::Asset; }
 
 		[[nodiscard]] bool IsVolatile() const { return mVolatile; }
 		[[nodiscard]] UUIDValue GetUUID() const { return mUUID; }
-	protected:
 
+	protected:
 		std::string mDisplayName;
 		// Asset does not have a location on disk if true
 		bool mVolatile = false;

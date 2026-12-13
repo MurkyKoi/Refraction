@@ -31,7 +31,7 @@ namespace Refraction::Components {
 		nlohmann::json Serialise() override;
 		void Deserialise(std::string serialised) override;
 
-		std::string GetSerialisedType() override { return "MeshComponent"; }
+		std::string_view GetSerialisedType() override { return "MeshComponent"; }
 	};
 
 	RFCT_COMPONENT_REGISTERFACTORY(Mesh)

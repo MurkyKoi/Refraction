@@ -551,7 +551,7 @@ namespace Refraction::Engine {
 			const auto comp = baseplate->AddComponent<Components::Mesh>();
 			comp->mModel = assetManager->GetAsset<Assets::Model>(baseplateMeshUUID);
 			comp->mTransform.Translate(Math::Vector3(0, -8, 0));
-			comp->mTransform.mScale = Math::Vector3(128, 8, 128);
+			comp->mTransform.Scale = Math::Vector3(128, 8, 128);
 			newScene->AddChild(baseplate);
 		}
 		return mActiveScene;

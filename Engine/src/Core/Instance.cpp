@@ -14,6 +14,7 @@ namespace Refraction::Engine {
 			Log::InitConsoleLog();
 			mWindow = Platform::AWindow::Get();
 			mWindow->Init();
+			mWindow->InitInput(); // Enable input immediately since ImGui will otherwise not accept scroll input
 			Profiler::MakeInstance();
 			mLayerStack = Common::NewShared<LayerStack>();
 			mProjectInstance = Project::MakeInstance().lock();
@@ -34,7 +35,6 @@ namespace Refraction::Engine {
 
 	void Instance::Start() const {
 		try {
-			mWindow->InitInput();
 			while (!mWindow->ShouldClose()) {
 				mWindow->OnUpdate(Objects::Camera::ActiveCamera);
 				if (mWindow->mShouldFramebufferRegen) {

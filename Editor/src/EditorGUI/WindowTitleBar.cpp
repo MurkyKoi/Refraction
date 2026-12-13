@@ -193,6 +193,8 @@ namespace Refraction::Editor::GUI {
 			}
 			*/
 
+			// Breadcrumbs
+			/*
 			if (project->IsLoaded()) {
 				const std::string projectName = project->GetFilePath().filename().string();
 				std::string sceneName;
@@ -218,6 +220,7 @@ namespace Refraction::Editor::GUI {
 				EditorTheme::PopColour();
 				ImGui::PopFont();
 			}
+			*/
 			ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0);
 			ImGui::SetCursorPosX(windowSize.x - rightButtonsWidth);
 			EditorTheme::PushColour(ImGuiCol_Button, EditorTheme::ColourIndex_Primary1, 0.0f);

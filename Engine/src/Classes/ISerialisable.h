@@ -7,6 +7,6 @@ namespace Refraction::Engine {
 	public:
 		virtual ~ISerialisable() = default;
 
-		virtual std::string GetSerialisedType() = 0;
+		virtual std::string_view GetSerialisedType() = 0;
 	};
 }

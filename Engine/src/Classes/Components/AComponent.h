@@ -32,7 +32,7 @@ namespace Refraction::Components {
 		// Loads data from the provided serialised component
 		virtual void Deserialise(std::string serialised);
 
-		std::string GetSerialisedType() override { return "AComponent"; }
+		std::string_view GetSerialisedType() override { return "AComponent"; }
 	protected:
 		std::string mClassName = "BaseComponent";
 	private:

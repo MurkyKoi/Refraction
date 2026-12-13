@@ -133,7 +133,7 @@ namespace Refraction::Math {
 		const Vector3 quatVec(x, y, z);
 		const auto t = quatVec.Cross(v) * 2.0f;
 
-		return v + (t * w) - quatVec.Cross(t);
+		return v + (t * w) + quatVec.Cross(t);
 	}
 
 	void Quaternion::Normalize() {

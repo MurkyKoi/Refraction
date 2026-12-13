@@ -45,7 +45,7 @@ namespace Refraction::Assets {
 
 		[[nodiscard]] std::string GetName() const { return mName; };
 
-		std::string GetSerialisedType() override { return "ShaderAsset"; }
+		std::string_view GetSerialisedType() override { return "ShaderAsset"; }
 		MetadataType GetMetadataType() override { return MetadataType::Shader; }
 	protected:
 		void OnLoadAsset(Common::Shared<AssetMetadata> metadata) override;

@@ -33,7 +33,7 @@ namespace Refraction::Assets {
 		Image() = default;
 		~Image() override;
 
-		std::string GetSerialisedType() override { return "ImageAsset"; }
+		std::string_view GetSerialisedType() override { return "ImageAsset"; }
 		MetadataType GetMetadataType() override { return MetadataType::Image; }
 	protected:
 		void OnLoadAsset(Common::Shared<AssetMetadata> metadata) override;

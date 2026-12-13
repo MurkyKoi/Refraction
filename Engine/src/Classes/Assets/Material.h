@@ -18,7 +18,7 @@ namespace Refraction::Assets {
 
 		void Activate() const;
 
-		std::string GetSerialisedType() override { return "MaterialAsset"; }
+		std::string_view GetSerialisedType() override { return "MaterialAsset"; }
 	};
 
 	RFCT_ASSET_REGISTERFACTORY(Material)

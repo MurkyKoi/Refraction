@@ -17,7 +17,7 @@ namespace Refraction::Components {
 		nlohmann::json Serialise() override;
 		void Deserialise(std::string serialised) override;
 
-		std::string GetSerialisedType() override { return "BillboardComponent"; }
+		std::string_view GetSerialisedType() override { return "BillboardComponent"; }
 	};
 
 	RFCT_COMPONENT_REGISTERFACTORY(Billboard)

@@ -16,7 +16,8 @@ namespace Refraction::Objects {
 
 		nlohmann::json Serialise() override;
 		void Deserialise(std::string serialised) override;
-		std::string GetSerialisedType() override { return "BasicObject"; }
+
+		std::string_view GetSerialisedType() override { return "BasicObject"; }
 	};
 
 	RFCT_OBJECT_REGISTERFACTORY(BasicObject)

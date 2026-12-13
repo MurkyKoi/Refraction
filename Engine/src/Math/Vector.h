@@ -144,6 +144,11 @@ namespace Refraction::Math {
 			}
 		}
 
+		// Truncates components to integers
+		void Truncate() noexcept {
+			StoreSIMD(*this, _mm_round_ps(LoadSIMD(*this), _MM_FROUND_TO_ZERO | _MM_FROUND_NO_EXC));
+		}
+
 		[[nodiscard]] float Magnitude() const noexcept {
 			const __m128 v = LoadSIMD(*this);
 			return _mm_cvtss_f32(_mm_sqrt_ss(_mm_dp_ps(v, v, 0x71)));
@@ -175,6 +180,13 @@ namespace Refraction::Math {
 		[[nodiscard]] Vector3 Normalised() const noexcept {
 			Vector3 copy = *this;
 			copy.Normalise();
+			return copy;
+		}
+
+		// Returns a Vector3 with components truncated to integers
+		[[nodiscard]] Vector3 Truncated() const noexcept {
+			Vector3 copy = *this;
+			copy.Truncate();
 			return copy;
 		}
 
@@ -303,6 +315,11 @@ namespace Refraction::Math {
 			}
 		}
 
+		// Truncates components to integers
+		void Truncate() noexcept {
+			_mm_store_ps(&x, _mm_round_ps(_mm_load_ps(&x), _MM_FROUND_TO_ZERO | _MM_FROUND_NO_EXC));
+		}
+
 		[[nodiscard]] float Magnitude() const noexcept {
 			const __m128 v = _mm_load_ps(&x);
 			return _mm_cvtss_f32(_mm_sqrt_ss(_mm_dp_ps(v, v, 0xF1)));
@@ -320,6 +337,13 @@ namespace Refraction::Math {
 		[[nodiscard]] Vector4 Normalised() const noexcept {
 			Vector4 copy = *this;
 			copy.Normalise();
+			return copy;
+		}
+
+		// Returns a Vector4 with components truncated to integers
+		[[nodiscard]] Vector4 Truncated() const noexcept {
+			Vector4 copy = *this;
+			copy.Truncate();
 			return copy;
 		}
 

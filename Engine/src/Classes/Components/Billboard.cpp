@@ -10,22 +10,22 @@
 namespace Refraction::Components {
 	Billboard::Billboard() {
 		mClassName = "BillboardComponent";
-		mTransform.Scale(Math::Vector3(10));
+		mTransform.AdjustScale(Math::Vector3(10));
 	}
 
 	void Billboard::Render() {
 		if (mImage.expired()) return;
 
 		Common::Ref<Assets::Shader> shaderWeak;
-		Engine::AssetManager::Try([&](Common::Shared<Engine::AssetManager> assetManager) {
+		Engine::AssetManager::Try([&](const Common::Shared<Engine::AssetManager>& assetManager) {
 			shaderWeak = assetManager->GetAsset<Assets::Shader>("baseShader");
 		});
 		if (shaderWeak.expired()) return;
 
 		using Math::Vector2, Math::Vector3;
-		auto& camera = Objects::Camera::ActiveCamera;
-		auto cameraUp = camera->mTransform.GetUpVector();
-		auto cameraRight = camera->mTransform.GetRightVector();
+		const auto& camera = Objects::Camera::ActiveCamera;
+		const auto cameraUp = camera->mTransform.GetUpVector();
+		const auto cameraRight = camera->mTransform.GetRightVector();
 
 		Engine::sVertex rectVertices[4] = {
 			Engine::sVertex{ Vector3(-1,1,0), Vector3(0,0,1), Vector2(0,1) },
@@ -36,7 +36,7 @@ namespace Refraction::Components {
 
 		for (size_t i = 0; i < 4; i++) {
 			Engine::sVertex& vert = rectVertices[i];
-			vert.pos = mTransform.GetWorldPosition() + cameraRight * vert.pos.x * mTransform.mScale.x + cameraUp * vert.pos.y * mTransform.mScale.y;
+			vert.pos = mTransform.GetWorldPosition() + cameraRight * vert.pos.x * mTransform.Scale.x + cameraUp * vert.pos.y * mTransform.Scale.y;
 		}
 
 		unsigned int quadVAO = 0;
@@ -53,10 +53,10 @@ namespace Refraction::Components {
 		glEnableVertexAttribArray(2);
 
 		if (shaderWeak.expired() || mImage.expired()) return;
-		auto img = mImage.lock();
+		const auto img = mImage.lock();
 		if (img->mTexture.expired()) return;
-		auto shader = shaderWeak.lock();
-		auto tex = img->mTexture.lock();
+		const auto shader = shaderWeak.lock();
+		const auto tex = img->mTexture.lock();
 		shader->Activate();
 		tex->Activate(0);
 		glActiveTexture(GL_TEXTURE0);
@@ -67,15 +67,16 @@ namespace Refraction::Components {
 	}
 
 	nlohmann::json Billboard::Serialise() {
-		if (auto image = mImage.lock()) {
+		if (const auto image = mImage.lock()) {
 			return Utilities::ClassSerialiser::AppendJSON(AComponent::Serialise(), [&](nlohmann::json& json) {
 				json["ImageUUID"] = image->GetUUID();
 			});
-		} else throw Common::RuntimeError("Could not serialise, failed to lock reference");
+		}
+		throw Common::RuntimeError("Could not serialise, failed to lock reference");
 	}
 
-	void Billboard::Deserialise(std::string serialised) {
-		Engine::AssetManager::Try([&](Common::Shared<Engine::AssetManager> assetManager) {
+	void Billboard::Deserialise(const std::string serialised) {
+		Engine::AssetManager::Try([&](const Common::Shared<Engine::AssetManager>& assetManager) {
 			AComponent::Deserialise(serialised);
 			Utilities::ClassSerialiser::TryParseJSON(serialised, [&](nlohmann::json& json) {
 				if (json.contains("ImageUUID")) {

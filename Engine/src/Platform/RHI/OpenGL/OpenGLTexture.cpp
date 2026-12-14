@@ -1,97 +1,117 @@
 #include <glad/glad.h>
 
-#define STB_IMAGE_IMPLEMENTATION
-#include "STB/stb_image.h"
-
 #include "OpenGLTexture.h"
 
 namespace Refraction::Engine::Platform {
-	Common::Shared<ATexture> OpenGLTexture::GetFromPath(const std::filesystem::path& path) {
-		stbi_set_flip_vertically_on_load(true);
-		int w, h, c;
-		if (unsigned char* data = stbi_load(path.string().c_str(), &w, &h, &c, 0)) {
-			GLenum format = GL_RGB;
-			auto internalFormat = GL_RGB8;
-			auto texFormat = TextureFormat::RGB8;
-			if (c == 1) {
-				format = GL_RED;
-				internalFormat = GL_R8;
-				texFormat = TextureFormat::R8;
-			} else if (c == 2) {
-				format = GL_RG;
-				internalFormat = GL_RG8;
-				texFormat = TextureFormat::RGB8; // Should probably add an RG8 format later
-			} else if (c == 4) {
-				format = GL_RGBA;
-				internalFormat = GL_RGBA8;
-				texFormat = TextureFormat::RGBA8;
-			}
-
-			auto texStruct = TextureStructure{
-				.Width = w,
-				.Height = h,
-				.Format = texFormat,
-				.Filtering = TextureFiltering::POINT,
-				.MipmapMode = TextureMipmapMode::BILINEAR,
-			};
-			auto newTex = Common::NewShared<OpenGLTexture>(texStruct);
-			newTex->Activate(0);
-
-			// Change alignment for textures with dimensions not divisible by 4
-			glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-			glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, w, h, 0, format, GL_UNSIGNED_BYTE, data);
-			glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-
-			// Swizzle grayscale textures so RGB are equal
-			if (c == 1) {
-				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_G, GL_RED);
-				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_B, GL_RED);
-			}
-
-			glGenerateMipmap(GL_TEXTURE_2D);
-
-			// Enable wrapping (repeat)
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-			Log::Render.Info("Created texture from path " + path.string());
-			stbi_image_free(data);
-
-			return newTex;
+	static void GetFormatParams(const int channels, GLenum& format, int& internalFormat, TextureFormat& texFormat) {
+		if (channels == 1) {
+			format = GL_RED;
+			internalFormat = GL_R8;
+			texFormat = TextureFormat::R8;
+		} else if (channels == 2) {
+			format = GL_RG;
+			internalFormat = GL_RG8;
+			texFormat = TextureFormat::RGB8; // Should probably add an RG8 format later
+		} else if (channels == 3) {
+			format = GL_RGB;
+			internalFormat = GL_RGB8;
+			texFormat = TextureFormat::RGB8;
+		} else if (channels == 4) {
+			format = GL_RGBA;
+			internalFormat = GL_RGBA8;
+			texFormat = TextureFormat::RGBA8;
 		}
-		Log::Render.Error("Failed to create texture from path " + path.string() + ": " + stbi_failure_reason());
-		return nullptr;
+	}
+
+	Common::Shared<ATexture> OpenGLTexture::GetFromPath(const std::filesystem::path& path) {
+		Log::Render.Info("Creating texture from path " + path.string());
+		const auto data = GetDataFromPath(path);
+
+		// placeholder, Upload() will generate a valid structure
+		TextureStructure tempStruct{};
+
+		auto newTex = Common::NewShared<OpenGLTexture>(tempStruct);
+		newTex->Upload(data);
+
+		return newTex;
 	}
 
 	Common::Shared<ATexture> OpenGLTexture::GetFromID(unsigned int id) {
 		if (!glIsTexture(id)) return nullptr;
 
 		auto newTexture = Common::NewShared<OpenGLTexture>(id);
-
 		return newTexture;
 	}
 
 	OpenGLTexture::OpenGLTexture(const TextureStructure& texStruct) {
 		OpenGLTexture::Generate();
 		OpenGLTexture::Regenerate(texStruct);
+		mUploaded = true;
 	}
 
 	OpenGLTexture::OpenGLTexture(const unsigned int id) {
-		if (!glIsTexture(id)) throw Common::RuntimeError("Failed to create reference to texture, ID " + std::to_string(id) + " is invalid");
+		if (!glIsTexture(id)) throw Common::RuntimeError("Failed to create reference to texture, ID {} is invalid", std::to_string(id));
 		mBufferID = id;
+		mUploaded = true;
 	}
 
 	void OpenGLTexture::Generate() {
+		if (HasBufferID()) {
+			Log::SWarn("Attempt to generate a new BufferID for a texture with an existing ID");
+			return;
+		}
 		glGenTextures(1, &mBufferID);
 	}
 
+	void OpenGLTexture::Upload(const TextureCPUData& data) {
+		if (!data.IsValid()) return;
+		if (!HasBufferID()) Generate();
+
+		GLenum format = GL_RGB;
+		auto internalFormat = GL_RGB8;
+		auto texFormat = TextureFormat::RGB8;
+		GetFormatParams(data.Channels, format, internalFormat, texFormat);
+
+		const auto texStruct = TextureStructure{
+			.Width = data.Width,
+			.Height = data.Height,
+			.Format = texFormat,
+			.Filtering = TextureFiltering::POINT,
+			.MipmapMode = TextureMipmapMode::BILINEAR,
+		};
+		Regenerate(texStruct);
+		Activate(0);
+
+		// Change alignment for textures with dimensions not divisible by 4
+		glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+		glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, data.Width, data.Height, 0, format, GL_UNSIGNED_BYTE, data.Pixels.data());
+		glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+
+		// Swizzle grayscale textures so RGB are equal
+		if (data.Channels == 1) {
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_G, GL_RED);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_B, GL_RED);
+		}
+
+		glGenerateMipmap(GL_TEXTURE_2D);
+
+		// Enable wrapping (repeat)
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+
+		mUploaded = true;
+	}
+
 	void OpenGLTexture::Activate(const unsigned int unitOffset) {
+		if (!HasBufferID() || !mUploaded) return;
 		glActiveTexture(GL_TEXTURE0 + unitOffset);
 		glBindTexture(GL_TEXTURE_2D, mBufferID);
 	}
 
 	void OpenGLTexture::Regenerate(const TextureStructure& texStruct) {
-		GLint iFmt = 0;
-		GLenum fmt = 0, type = 0;
+		if (!HasBufferID()) return;
+		GLint iFmt;
+		GLenum fmt, type;
 
 		switch (texStruct.Format) {
 		default: case TextureFormat::NONE:
@@ -103,6 +123,11 @@ namespace Refraction::Engine::Platform {
 			iFmt = GL_R8;
 			fmt = GL_R;
 			type = GL_UNSIGNED_BYTE;
+			break;
+		case TextureFormat::RG16F:
+			iFmt = GL_RG16F;
+			fmt = GL_RG;
+			type = GL_FLOAT;
 			break;
 		case TextureFormat::RGB8:
 			iFmt = GL_RGB8;
@@ -186,9 +211,10 @@ namespace Refraction::Engine::Platform {
 	}
 
 	void OpenGLTexture::Unload() {
-		if (!glIsTexture(mBufferID)) return;
+		if (!HasBufferID()) return;
 		glDeleteTextures(1, &mBufferID);
 		mBufferID = 0;
+		mUploaded = false;
 	}
 
 	void* OpenGLTexture::GetBufferID() const {
@@ -196,11 +222,16 @@ namespace Refraction::Engine::Platform {
 	}
 
 	Math::Vector2 OpenGLTexture::GetSize() {
+		if (!HasBufferID()) return {0, 0};
 		int w, h;
 		glBindTexture(GL_TEXTURE_2D, mBufferID);
 		glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &w);
 		glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &h);
 		return {w, h};
+	}
+
+	bool OpenGLTexture::HasBufferID() {
+		return mBufferID != 0;
 	}
 }
 

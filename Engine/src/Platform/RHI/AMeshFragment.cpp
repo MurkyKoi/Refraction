@@ -4,14 +4,14 @@
 #include "AMeshFragment.h"
 
 namespace Refraction::Engine::Platform {
-	Common::Shared<AMeshFragment> AMeshFragment::MakeMeshFragment(const std::vector<sVertex>& vertices, const std::vector<unsigned int>& indices, const Common::Ref<Assets::Material>& material) {
+	Common::Shared<AMeshFragment> AMeshFragment::MakeMeshFragment(const std::vector<sVertex>& vertices, const std::vector<unsigned int>& indices, const Common::Ref<Assets::Material>& material, const bool uploadImmediate) {
 		switch (ARenderingAPI::GetAPI()) {
 			case RenderingAPI::NONE: default:
 				Log::Render.Warn("Attempt to create mesh fragment without an active API");
 				return nullptr;
 			case RenderingAPI::OPENGL:
 				auto fragment = Common::NewShared<OpenGLMeshFragment>(vertices, indices, material);
-				fragment->Upload();
+				if (uploadImmediate) fragment->Upload();
 				return fragment;
 		}
 	}

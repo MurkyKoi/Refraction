@@ -14,8 +14,10 @@ uniform int dataView;
 out VERT_OUT {
 	vec2 TexCoords;
 } VertOut;
+flat out mat4 invViewProj;
 
 void main() {
 	VertOut.TexCoords = aTexCoords;
 	gl_Position = vec4(aPos, 1.0);
+	invViewProj = inverse(ubo.projMat * ubo.viewMat);
 }

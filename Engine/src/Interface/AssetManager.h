@@ -12,8 +12,8 @@ namespace Refraction::Engine {
 	// Singleton that handles the AssetMap and Assets directory
 	class AssetManager : public Singleton<AssetManager> {
 	public:
-		explicit AssetManager(std::filesystem::path projectPath) : mProjectPath(std::move(projectPath)) {}
-		~AssetManager() = default;
+		explicit AssetManager(std::filesystem::path projectPath);
+		~AssetManager();
 
 		// Get asset by UUID
 		template <typename AssetType> requires Common::DerivesFrom<Assets::Asset, AssetType>
@@ -21,7 +21,7 @@ namespace Refraction::Engine {
 			if (mAssetMap.contains(uuid)) return Common::NewRef<AssetType>(std::dynamic_pointer_cast<AssetType>(mAssetMap.at(uuid)));
 			// Asset isn't in memory, try finding and loading it
 			if (const auto metaPath = FindMetadataFile(uuid); std::filesystem::exists(metaPath)) {
-				Log::SInfo("Asset with UUID " + std::to_string(uuid) + " is unloaded, registering now");
+				Log::Assets.Info("Asset with UUID {} is unloaded, registering now", std::to_string(uuid));
 				return Common::NewRef<AssetType>(std::dynamic_pointer_cast<AssetType>(RegisterAsset(metaPath).lock()));
 			}
 			return {};
@@ -49,13 +49,13 @@ namespace Refraction::Engine {
 			if (IsValidAsset(assetPath)) {
 				const auto metaPath = GetMetadataPath(assetPath);
 				if (!metaPath) {
-					if (warnIfMissing) Log::SWarn("Failed to get asset metadata from path " + assetPath.string());
+					if (warnIfMissing) Log::Assets.Warn("Failed to get asset metadata from path {}", assetPath.string());
 					return {};
 				}
-				Log::SInfo("Asset at path " + assetPath.string() + " is unloaded, registering now");
+				Log::Assets.Info("Asset at path {} is unloaded, registering now", assetPath.string());
 				return Common::NewRef<AssetType>(std::dynamic_pointer_cast<AssetType>(RegisterAsset(metaPath.value()).lock()));
 			}
-			if (warnIfMissing) Log::SWarn("Failed to get asset from path " + assetPath.string());
+			if (warnIfMissing) Log::Assets.Warn("Failed to get asset from path {}", assetPath.string());
 			return {};
 		}
 		Common::Ref<Assets::Asset> GetAsset(const std::filesystem::path &assetPath, const bool warnIfMissing = true) { return GetAsset<Assets::Asset>(assetPath, warnIfMissing); }
@@ -85,7 +85,7 @@ namespace Refraction::Engine {
 				mAssetMap[base->GetUUID()] = newAsset;
 				return newAsset;
 			}
-			Log::SError("MakeVolatile was passed an invalid Asset type");
+			Log::Assets.Error("MakeVolatile was passed an invalid Asset type");
 			return {};
 		}
 
@@ -97,11 +97,18 @@ namespace Refraction::Engine {
 		// Unloads all assets and metadata from memory
 		void UnloadAll();
 
-		// Determines whether the asset is valid (has metadata file, in current project, etc)
+		// Determines whether the asset is valid (has metadata file, in current project, etc.)
 		bool IsValidAsset(const std::filesystem::path &assetPath) const;
 		// Returns path of the asset's metadata file
 		std::optional<std::filesystem::path> GetMetadataPath(std::filesystem::path assetPath) const;
+
+		void EnqueueCPUJob(std::function<void()> job) const;
+		void EnqueueGPUUpload(std::function<void()> uploadTask) const;
+		void ProcessUploadQueue(float budgetMs = 2.0f) const;
+		[[nodiscard]] size_t GetPendingTaskCount() const;
 	private:
+		struct WorkerState; // Forward declared as otherwise there's hella headers
+		std::unique_ptr<WorkerState> mWorker;
 		std::unordered_map<UUIDValue, Common::Shared<Assets::Asset>> mAssetMap = {};
 		std::unordered_map<UUIDValue, Common::Shared<Assets::AssetMetadata>> mMetadataMap = {};
 		std::filesystem::path mProjectPath;

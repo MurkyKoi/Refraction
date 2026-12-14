@@ -30,10 +30,45 @@ namespace Refraction::Assets {
 			return;
 		}
 
-		mTexture = Engine::Platform::ATexture::FromPath(meta->AssetPath);
-		if (mTexture.expired()) throw Common::RuntimeError("Failed to generate texture from path");
-		const auto dim = mTexture.lock()->GetSize();
-		meta->Width = static_cast<int>(dim.x);
-		meta->Height = static_cast<int>(dim.y);
+		SetState(AssetState::LoadingCPU);
+		const UUIDValue uuid = GetUUID();
+		const auto assetPath = meta->AssetPath;
+
+		const auto managerRef = Engine::AssetManager::GetInstance();
+		if (const auto assetManager = managerRef.lock()) {
+			assetManager->EnqueueCPUJob([managerRef, uuid, meta, assetPath] {
+				// Load image data into memory
+				auto cpuData = Engine::Platform::ATexture::GetDataFromPath(assetPath);
+				const auto mgr = managerRef.lock();
+				if (!mgr) return;
+
+				if (!cpuData.IsValid()) {
+					if (const auto self = mgr->GetAsset<Image>(uuid).lock()) self->SetState(AssetState::Failed);
+					return;
+				}
+
+				// Upload data to GPU
+				mgr->EnqueueGPUUpload([managerRef, uuid, meta, data = std::move(cpuData)]() mutable {
+					const auto mainMgr = managerRef.lock();
+					if (!mainMgr) return;
+					const auto self = mainMgr->GetAsset<Image>(uuid).lock();
+					if (!self) return;
+
+					self->SetState(AssetState::UploadingGPU);
+					meta->Width = data.Width;
+					meta->Height = data.Height;
+					meta->Channels = data.Channels;
+
+					self->mTexture = Engine::Platform::ATexture::MakeTexture();
+					self->mTexture.lock()->Upload(std::move(data));
+					if (self->mTexture.expired()) {
+						Log::Assets.Error("Failed to upload texture from path {}", meta->AssetPath.string());
+						self->SetState(AssetState::Failed);
+						return;
+					}
+					self->SetState(AssetState::Ready);
+				});
+			});
+		}
 	}
 }

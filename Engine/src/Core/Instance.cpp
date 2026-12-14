@@ -42,6 +42,10 @@ namespace Refraction::Engine {
 					mLayerStack->Dispatch(Common::NewShared<Events::ViewportResizedEvent>(mWindow->GetRect()));
 					mWindow->mShouldFramebufferRegen = false;
 				}
+				// Upload queue (must be on main thread, hence why it's here)
+				if (const auto assetManager = AssetManager::GetInstance().lock()) {
+					assetManager->ProcessUploadQueue(2.0f);
+				}
 				mRenderingAPI->Clear(Math::Vector4(0, 0, 0, 1));
 				mLayerStack->OnPass();
 			}

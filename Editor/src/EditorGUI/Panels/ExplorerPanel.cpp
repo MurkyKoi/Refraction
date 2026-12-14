@@ -7,6 +7,8 @@
 
 #include "ExplorerPanel.h"
 
+#include <IconFontDefinitions/Lucide.h>
+
 namespace Refraction::Editor::GUI {
 	static void MakeTree(const Common::Shared<Objects::AObject>& obj) {
 		ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick;
@@ -48,21 +50,35 @@ namespace Refraction::Editor::GUI {
 
 		if (EditorState::Temp.SimulatingGame) ImGui::BeginDisabled();
 
+		// Toolbar
+		if(!project->IsLoaded()) ImGui::BeginDisabled();
+		const auto selectedObj = EditorState::Temp.SelectedObject;
+		if(!Common::IsA<Objects::SceneRoot>(selectedObj)) ImGui::BeginDisabled();
+		if (ImGui::Button(ICON_LC_SQUARE_ARROW_UP_EXIT)) {
+			EditorState::Temp.ProjectInstance->OpenScene(selectedObj->GetUUID());
+		}
+		ImGui::SetItemTooltip("Open Scene");
+		if(!Common::IsA<Objects::SceneRoot>(selectedObj)) ImGui::EndDisabled();
+		if(!project->IsLoaded()) ImGui::EndDisabled();
+		ImGui::Separator();
+
 		if (project->IsLoaded()) {
-			ImGui::SeparatorText("Scenes"); ImGui::SameLine();
-			if (ImGui::Button("Add Scene")) {
-				project->NewScene();
-			}
+			if (ImGui::Button(ICON_LC_PLUS)) project->NewScene();
+			ImGui::SameLine();
+			ImGui::Text("Scenes");
 			for (auto& sceneWeak : project->GetScenes()) {
 				if (sceneWeak.expired()) continue;
 				MakeTree(sceneWeak.lock());
 			}
-			ImGui::SeparatorText("Global Objects"); ImGui::SameLine();
-			if (ImGui::Button("Add")) {
+			ImGui::Separator();
+
+			if (ImGui::Button(ICON_LC_PLUS)) {
 				// TODO: Object spawner menu
 				const auto newObj = Common::NewShared<Objects::AObject>();
 				project->NewGlobalObject();
 			}
+			ImGui::SameLine();
+			ImGui::Text("Global Objects");
 			for (auto& globalObjWeak : project->GetGlobalObjects()) {
 				if (globalObjWeak.expired()) continue;
 				MakeTree(globalObjWeak.lock());

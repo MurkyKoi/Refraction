@@ -34,7 +34,7 @@ namespace Refraction::Engine::Platform {
 		virtual void BindForRead(uint32_t colorAttachmentIndex = 0) = 0;
 		virtual void Unbind() = 0;
 
-		// Clears a specific color attachment (great for clearing mFinal without wiping GBuffer!)
+		// Clears the specified color attachment
 		virtual void ClearColorAttachment(uint32_t attachmentIndex, const Math::Vector4& clearColor) = 0;
 
 		[[nodiscard]] virtual Common::Ref<ATexture> GetColorAttachment(uint32_t index = 0) const = 0;

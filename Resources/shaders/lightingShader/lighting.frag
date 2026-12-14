@@ -13,6 +13,7 @@ struct Light {
 in VERT_OUT {
 	vec2 TexCoords;
 } VertOut;
+flat in mat4 invViewProj;
 
 uniform bool usingCFAA;
 uniform int CFAAScale;
@@ -29,8 +30,8 @@ uniform sampler2D gDepth;
 // CFAA GBuffer + Edge Mask
 uniform sampler2D gCFAADiffuse;
 uniform sampler2D gCFAANormal;
-uniform sampler2D gCFAAPosition;
 uniform sampler2D gCFAASMR;
+uniform sampler2D gCFAADepth;
 uniform sampler2D gCFAAData;
 
 uniform Light lights[NR_LIGHTS];
@@ -53,6 +54,12 @@ vec3 EvaluateBlinnPhong(vec3 diffuse, vec3 normal, vec3 fragPos, float specular)
 	vec3 specularVal = lightCol * specPower * specular;
 
 	return clamp(lighting + diffuseVal + specularVal, 0.0, 1.0);
+}
+
+vec3 ReconstructWorldPos(vec2 uv, float depth) {
+	vec4 ndc = vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
+	vec4 worldPos = invViewProj * ndc;
+	return worldPos.xyz / worldPos.w;
 }
 
 void main() {
@@ -80,8 +87,9 @@ void main() {
 						// Accumulate lighting
 						vec3 sNormal = texture(gCFAANormal, subUV).rgb;
 						if (dot(sNormal, sNormal) > 0.0001) {
+							float sDepth = texture(gCFAADepth, subUV).r;
+							vec3 sFragPos = ReconstructWorldPos(subUV, sDepth);
 							vec3 sDiffuse = texture(gCFAADiffuse, subUV).rgb;
-							vec3 sFragPos = texture(gCFAAPosition, subUV).rgb;
 							float sSpecular = texture(gCFAASMR, subUV).r;
 
 							accumulatedLighting += EvaluateBlinnPhong(sDiffuse, normalize(sNormal), sFragPos, sSpecular);

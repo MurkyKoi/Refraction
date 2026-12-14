@@ -12,15 +12,11 @@ namespace Refraction::Assets {
 	}
 
 	void Material::Activate() const {
-		if (const auto img = mDiffuse.lock()) {
-			if (const auto tex = img->mTexture.lock()) {
-				tex->Activate(0);
-			}
+		if (const auto diff = mDiffuse.lock(); diff && !diff->mTexture.expired()) {
+			diff->mTexture.lock()->Activate(0);
 		}
-		if (const auto img = mSpecular.lock()) {
-			if (const auto tex = img->mTexture.lock()) {
-				tex->Activate(1);
-			}
+		if (const auto spec = mSpecular.lock(); spec && !spec->mTexture.expired()) {
+			spec->mTexture.lock()->Activate(1);
 		}
 		//mNormal->Activate(2);
 

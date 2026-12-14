@@ -522,27 +522,14 @@ namespace Refraction::Engine {
 		// Instantiate default objects/components
 		///
 
-		const auto assetManager = AssetManager::GetInstance().lock();
-		if (!assetManager) throw Common::RuntimeError("Failed to create scene, no AssetManager instance");
-
-		const auto nyenMeshUUID = AssetImporter::Import(FileHandling::GetResourcesPath() / "models/nyen/nianbean.obj");
-		const auto nyenObj = Common::NewShared<Objects::BasicObject>();
-		nyenObj->mInstanceName = "Nyen";
-		nyenObj->GetComponent<Components::Mesh>()->mModel = assetManager->GetAsset<Assets::Model>(nyenMeshUUID);
-		nyenObj->GetComponent<Components::APhysics>()->mAngularVelocity = Math::Vector3(0, 64, 0);
-		newScene->AddChild(nyenObj);
-
-		const auto backpackMeshUUID = AssetImporter::Import(FileHandling::GetResourcesPath() / "models/survivalBackpack/backpack.obj");
-		const auto backpackObj = Common::NewShared<Objects::BasicObject>();
-		backpackObj->mInstanceName = "Backpack";
-		backpackObj->GetComponent<Components::Mesh>()->mModel = assetManager->GetAsset<Assets::Model>(backpackMeshUUID);
-		backpackObj->mTransform = Math::Transform::FromLookAt(Math::Vector3(0, 14, 10), Math::Vector3::Zero());
-		newScene->AddChild(backpackObj);
 
 		Log::Project.Info("Successfully created a new scene with UUID " + newScene->GetUUID().AsString());
 		mActiveScene = newScene;
 		// Autoset as initScene if none is defined
 		if (mProjectData.InitSceneUUID == UUID::Null()) {
+			const auto assetManager = AssetManager::GetInstance().lock();
+			if (!assetManager) throw Common::RuntimeError("Failed to create scene, no AssetManager instance");
+			
 			mProjectData.InitSceneUUID = newScene->GetUUID();
 			// Add baseplate for convenience
 			const auto baseplateMeshUUID = AssetImporter::Import(FileHandling::GetResourcesPath() / "models/Basic/Cube.obj");
@@ -553,6 +540,21 @@ namespace Refraction::Engine {
 			comp->mTransform.Translate(Math::Vector3(0, -8, 0));
 			comp->mTransform.Scale = Math::Vector3(128, 8, 128);
 			newScene->AddChild(baseplate);
+
+			// and some other stuff
+			const auto nyenMeshUUID = AssetImporter::Import(FileHandling::GetResourcesPath() / "models/nyen/nianbean.obj");
+			const auto nyenObj = Common::NewShared<Objects::BasicObject>();
+			nyenObj->mInstanceName = "Nyen";
+			nyenObj->GetComponent<Components::Mesh>()->mModel = assetManager->GetAsset<Assets::Model>(nyenMeshUUID);
+			nyenObj->GetComponent<Components::APhysics>()->mAngularVelocity = Math::Vector3(0, 64, 0);
+			newScene->AddChild(nyenObj);
+
+			const auto backpackMeshUUID = AssetImporter::Import(FileHandling::GetResourcesPath() / "models/survivalBackpack/backpack.obj");
+			const auto backpackObj = Common::NewShared<Objects::BasicObject>();
+			backpackObj->mInstanceName = "Backpack";
+			backpackObj->GetComponent<Components::Mesh>()->mModel = assetManager->GetAsset<Assets::Model>(backpackMeshUUID);
+			backpackObj->mTransform = Math::Transform::FromLookAt(Math::Vector3(0, 14, 10), Math::Vector3::Zero());
+			newScene->AddChild(backpackObj);
 		}
 		return mActiveScene;
 	}

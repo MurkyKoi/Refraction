@@ -64,7 +64,9 @@ namespace Refraction {
 
 		class RuntimeError : public std::runtime_error {
 		public:
-			RuntimeError(const std::string& msg);
+			explicit RuntimeError(const std::string& msg);
+			template<typename... Args>
+			explicit RuntimeError(const std::string& format, Args&&... args) : RuntimeError(std::vformat(format, std::make_format_args(args...))) {}
 		};
 
 		// Use to prevent calls to external libraries during pre-main() initialisation
@@ -92,6 +94,7 @@ namespace Refraction {
 		static Log Render;
 		static Log Physics;
 		static Log Runtime;
+		static Log Assets;
 		static Log Project;
 		static Log Editor;
 

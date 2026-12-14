@@ -12,11 +12,15 @@ namespace Refraction::Engine::Platform {
 		explicit OpenGLTexture(unsigned int id);
 
 		void Generate() override;
+		void Upload(const TextureCPUData& data) override;
 		void Activate(unsigned int unitOffset) override;
 		void Regenerate(const TextureStructure& texStruct) override;
 		void Unload() override;
 		void* GetBufferID() const override;
 		Math::Vector2 GetSize() override;
+		bool HasBufferID() override;
+	private:
+		unsigned int mBufferID = 0;
 	};
 }
 

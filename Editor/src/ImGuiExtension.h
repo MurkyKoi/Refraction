@@ -15,6 +15,13 @@ namespace ImGui {
 		if (icon.empty()) return std::string("         ") + label;
 		return std::string("   ") + icon + "  " + label;
 	}
+	static void AlignForWidth(const float width, const float alignment = 0.5f)
+	{
+		ImGuiStyle& style = GetStyle();
+		const float avail = GetContentRegionAvail().x;
+		if (const float off = (avail - width) * alignment; off > 0.0f)
+			SetCursorPosX(GetCursorPosX() + off);
+	}
 }
 
 namespace Refraction::Math {

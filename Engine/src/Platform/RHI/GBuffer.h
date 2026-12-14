@@ -20,7 +20,7 @@ namespace Refraction::Engine::Platform {
 
 		Common::Ref<Assets::Image> GetLastRenderedFrame();
 		Common::Ref<ATexture> GetLightingOutput() const { return mMainFBO ? mMainFBO->GetColorAttachment(4) : Common::Ref<ATexture>{}; }
-		Common::Ref<ATexture> GetCFAAEdgeMask() const { return mCFAAFBO ? mCFAAFBO->GetColorAttachment(4) : Common::Ref<ATexture>{}; }
+		Common::Ref<ATexture> GetCFAAEdgeMask() const { return mCFAAFBO ? mCFAAFBO->GetColorAttachment(3) : Common::Ref<ATexture>{}; }
 
 		void StartFrame() const;
 		void BindGeometryPass() const;

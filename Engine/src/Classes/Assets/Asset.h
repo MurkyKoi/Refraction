@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <string>
 
 #include <json.hpp>
@@ -49,6 +50,14 @@ namespace Refraction::Assets {
 		// Loads metadata from the given string
 		virtual void Deserialise(std::string data);
 	};
+
+	enum class AssetState : uint8_t {
+		Unloaded = 0,
+		LoadingCPU,
+		UploadingGPU,
+		Ready,
+		Failed
+	};
 	
 	class Asset : public Engine::ISerialisable {
 	public:
@@ -69,6 +78,9 @@ namespace Refraction::Assets {
 
 		[[nodiscard]] bool IsVolatile() const { return mVolatile; }
 		[[nodiscard]] UUIDValue GetUUID() const { return mUUID; }
+		[[nodiscard]] AssetState GetState() const noexcept { return mState.load(std::memory_order_acquire); }
+		[[nodiscard]] bool IsReady() const noexcept { return GetState() == AssetState::Ready; }
+		void SetState(const AssetState state) noexcept { mState.store(state, std::memory_order_release); }
 
 	protected:
 		std::string mDisplayName;
@@ -83,5 +95,6 @@ namespace Refraction::Assets {
 		virtual void OnSave() {}
 	private:
 		UUIDValue mUUID = 0;
+		std::atomic<AssetState> mState{ AssetState::Unloaded }; // Atomic state as loading can be done asynchronously
 	};
 }

@@ -89,7 +89,7 @@ namespace Refraction {
 
 	// TODO: make this blacklist dynamic (e.g. any wrapper classes can insert themselves here)
 	const std::vector<std::string> WrapperClassNames = { LAMBDA_CLASSNAME,	"Log", "Singleton",
-														 "ClassSerialiser", "std", "_Func_" };
+														 "ClassSerialiser", "std", "_Func_", "operator" };
 
 	Common::RuntimeError::RuntimeError(const std::string& msg) : std::runtime_error(msg) {
 		// Log here to produce a better stacktrace
@@ -100,6 +100,7 @@ namespace Refraction {
 
 	Log Log::Physics = Log("Physics");
 	Log Log::Runtime = Log("Runtime");
+	Log Log::Assets = Log("Assets");
 	Log Log::Project = Log("Project");
 	Log Log::Editor = Log("Editor");
 	std::vector<Log::LogCallback> Log::Callbacks = {};

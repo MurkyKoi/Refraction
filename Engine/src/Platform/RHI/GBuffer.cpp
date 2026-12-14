@@ -54,8 +54,8 @@ namespace Refraction::Engine::Platform {
 			// CFAA GBuffer + data (units 5-9)
 			shader->SetUniformInt("gCFAADiffuse", 5);
 			shader->SetUniformInt("gCFAANormal", 6);
-			shader->SetUniformInt("gCFAAPosition", 7);
-			shader->SetUniformInt("gCFAASMR", 8);
+			shader->SetUniformInt("gCFAASMR", 7);
+			shader->SetUniformInt("gCFAADepth", 8);
 			shader->SetUniformInt("gCFAAData", 9);
 		}
 
@@ -94,7 +94,6 @@ namespace Refraction::Engine::Platform {
 				.Attachments = {
 					{ .Format = TextureFormat::RGB8 }, // CFAA Diffuse
 					{ .Format = TextureFormat::RGBA16F }, // CFAA Normal
-					{ .Format = TextureFormat::RGBA16F }, // CFAA Position
 					{ .Format = TextureFormat::RGB8 }, // CFAA SMR
 					{ .Format = TextureFormat::RGB8 }, // CFAA Data
 					{ .Format = TextureFormat::NONE } // Depth
@@ -123,7 +122,6 @@ namespace Refraction::Engine::Platform {
 					.Attachments = {
 						{ .Format = TextureFormat::RGB8 }, // CFAA Diffuse
 						{ .Format = TextureFormat::RGBA16F }, // CFAA Normal
-						{ .Format = TextureFormat::RGBA16F }, // CFAA Position
 						{ .Format = TextureFormat::RGB8 }, // CFAA SMR
 						{ .Format = TextureFormat::RGB8 }, // CFAA Data
 						{ .Format = TextureFormat::NONE } // Depth
@@ -190,14 +188,15 @@ namespace Refraction::Engine::Platform {
 	void GBuffer::BindCFAAEdgePass() const {
 		if (!mCFAAFBO) return;
 		mCFAAFBO->Bind();
-		mCFAAFBO->BindDrawBuffers({ 4 });
+		mCFAAFBO->BindDrawBuffers({ 3 });
 	}
 
 	void GBuffer::BindCFAAGeometryPass() const {
 		if (!mCFAAFBO) return;
 		mCFAAFBO->Bind();
-		mCFAAFBO->BindDrawBuffers({ 0, 1, 2, 3 });
-		if (const auto edgeMask = mCFAAFBO->GetColorAttachment(4).lock()) {
+		mCFAAFBO->ClearColorAttachment(1, { 2.0f, 2.0f, 0.0f, 0.0f }); // Clear normal buffer with sentinel value for lighting pass check
+		mCFAAFBO->BindDrawBuffers({ 0, 1, 2 });
+		if (const auto edgeMask = mCFAAFBO->GetColorAttachment(3).lock()) {
 			edgeMask->Activate(2);
 		}
 	}
@@ -216,7 +215,7 @@ namespace Refraction::Engine::Platform {
 		mMainFBO->BindDrawBuffers({ 5 });
 		if (const auto litTex = mMainFBO->GetColorAttachment(4).lock()) litTex->Activate(0);
 		if (mCFAAFBO) {
-			if (const auto edgeMask = mCFAAFBO->GetColorAttachment(4).lock()) edgeMask->Activate(9);
+			if (const auto edgeMask = mCFAAFBO->GetColorAttachment(3).lock()) edgeMask->Activate(9);
 		}
 	}
 
@@ -229,14 +228,16 @@ namespace Refraction::Engine::Platform {
 
 	void GBuffer::BindCFAATexturesForSampling() const {
 		if (!mCFAAFBO) return;
-		// Bind color attachments 0-3 to texture units 5-8
-		for (uint32_t i = 0; i < 4; ++i) {
+		// Bind color attachments 0-2 to texture units 5-7
+		for (uint32_t i = 0; i < 3; ++i) {
 			if (const auto tex = mCFAAFBO->GetColorAttachment(i).lock()) {
 				tex->Activate(i + 5);
 			}
 		}
-		// Bind data attachment to texture unit 9
-		if (const auto edgeMask = mCFAAFBO->GetColorAttachment(4).lock()) {
+		// Bind depth attachment to texture unit 8
+		if (const auto depth = mCFAAFBO->GetDepthAttachment().lock()) { depth->Activate(8); }
+		// Bind CFAAData to texture unit 9
+		if (const auto edgeMask = mCFAAFBO->GetColorAttachment(3).lock()) {
 			edgeMask->Activate(9);
 		}
 	}

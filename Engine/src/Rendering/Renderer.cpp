@@ -177,8 +177,10 @@ namespace Refraction::Engine {
 		sUBO newData{};
 		newData.viewMatrix = Utilities::NativeToGLMMat4(camera->GetViewMatrix());
 
+		auto gbufferRegen = false;
 		if (mViewportRectLast != mViewportRect) {
 			if (!mGBuffer->Regenerate(mViewportRect.w, mViewportRect.h)) throw;
+			gbufferRegen = true;
 			if (!mPostProcessStack->Resize(mViewportRect.w, mViewportRect.h)) throw;
 			glViewport(0, 0, mViewportRect.w, mViewportRect.h);
 			camera->mFrustum.w = mViewportRect.w;
@@ -190,16 +192,20 @@ namespace Refraction::Engine {
 			mCFAALastState = cfaaEnabled;
 			// Regenerate GBuffer to rescale GBuffer frames
 			if (!mGBuffer->Regenerate(mViewportRect.w, mViewportRect.h)) throw;
+			gbufferRegen = true;
 		}
 		if (const auto& cfaaScale = graphicsSettings.CFAAScale; cfaaLastScale != cfaaScale) {
 			cfaaLastScale = cfaaScale;
 			// Regenerate GBuffer to rescale GBuffer frames
 			if (!mGBuffer->Regenerate(mViewportRect.w, mViewportRect.h)) throw;
+			gbufferRegen = true;
+			mFinalOutput = mGBuffer->GetLastRenderedFrame();
 		}
 		if (const auto& wireframeEnabled = graphicsSettings.WireframeEnabled; wireframeEnabled != mWireframeMode) {
 			mWireframeMode = wireframeEnabled;
 			//mGBuffer->GetLastRenderedFrame(); // Tell GBuffer to switch between post-process output
 		}
+		if (gbufferRegen) mFinalOutput = mGBuffer->GetLastRenderedFrame();
 		newData.perspectiveMatrix = Utilities::NativeToGLMMat4(projectionMatrix);
 		mUBO->UploadNewData(newData);
 	}

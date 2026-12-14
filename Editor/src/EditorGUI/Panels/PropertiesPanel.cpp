@@ -7,12 +7,12 @@
 
 #include "PropertiesPanel.h"
 
+#include <IconFontDefinitions/Lucide.h>
+
 namespace Refraction::Editor::GUI {
 	static void DrawReadOnlyLabeledString(const std::string& label, const std::string_view textID, std::string value) {
 		ImGui::Text(label.c_str()); ImGui::SameLine();
-		ImGui::BeginDisabled();
-		ImGui::InputText(textID.data(), value.data(), value.size(), ImGuiInputFlags_None, nullptr, nullptr);
-		ImGui::EndDisabled();
+		ImGui::InputText(textID.data(), value.data(), value.size(), ImGuiInputTextFlags_ReadOnly, nullptr, nullptr);
 	}
 
 	static bool ResetRotationCache = false;
@@ -63,10 +63,10 @@ namespace Refraction::Editor::GUI {
 	}
 
 	static void DrawComponentProperties(const Common::Shared<Components::AComponent>& component) {
+		auto uuidStr = component->GetUUID().AsString();
 		const std::string compFullTypeName = typeid(component).name();
 		const auto compTypeName = compFullTypeName.substr(compFullTypeName.find_last_of(':') + 1);
-		ImGui::Text("Component Type: " + compTypeName);
-		auto uuidStr = component->GetUUID().AsString();
+		DrawReadOnlyLabeledString("Type", std::format("##Type_{}", uuidStr).c_str(), compTypeName);
 		DrawReadOnlyLabeledString("UUID", std::format("##UUID_{}", uuidStr).c_str(), uuidStr);
 
 		if (const auto asMesh = Common::AsA<Components::Mesh>(component)) {
@@ -125,17 +125,18 @@ namespace Refraction::Editor::GUI {
 			ImGui::Text("No object selected");
 			ResetRotationCache = true;
 		} else {
-			ImGui::Text("Instance Name: " + obj->mInstanceName);
-			const std::string objFullTypeName = typeid(obj).name();
-			const auto objTypeName = objFullTypeName.substr(objFullTypeName.find_last_of(':') + 1);
-			ImGui::Text("Object Type: " + objTypeName);
 			const auto uuid = obj->GetUUID();
 			if (uuid.AsInt() != LastSelectedUUID) {
 				LastSelectedUUID = uuid.AsInt();
 				ResetRotationCache = true;
 			}
-
 			auto uuidStr = uuid.AsString();
+
+			// Basic information
+			DrawReadOnlyLabeledString("Name", std::format("##Name_{}", uuidStr).c_str(), obj->mInstanceName);
+			const std::string objFullTypeName = typeid(obj).name();
+			const auto objTypeName = objFullTypeName.substr(objFullTypeName.find_last_of(':') + 1);
+			DrawReadOnlyLabeledString("Type", std::format("##Type_{}", uuidStr).c_str(), objTypeName);
 			DrawReadOnlyLabeledString("UUID", std::format("##UUID_{}", uuidStr).c_str(), uuidStr);
 			ImGui::Separator();
 
@@ -143,20 +144,22 @@ namespace Refraction::Editor::GUI {
 
 			ImGui::Separator();
 
+			if (ImGui::Button("+ Add")) ImGui::OpenPopup("ComponentAddPopup");
 			if (ImGui::CollapsingHeader(std::format("Components ({})", obj->GetComponents()->size()).c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
 				for (const auto& comp : *obj->GetComponents()) {
 					if (ImGui::TreeNode(comp->GetDisplayName())) {
 						DrawComponentProperties(comp);
 						ImGui::TreePop();
-						ImGui::SameLine();
 					}
-					if (!comp->mRequired && ImGui::Button(std::format("Delete##{}", comp->GetUUID().AsString()).c_str())) {
-						obj->RemoveChild(comp->GetUUID());
+					if (!comp->mRequired) {
+						ImGui::SameLine();
+						if (ImGui::Button(std::format("{}##{}", ICON_LC_TRASH, comp->GetUUID().AsString()).c_str())) {
+							obj->RemoveChild(comp->GetUUID());
+						}
 					}
 				}
 			}
 			//ImGui::SameLine(0, 1.0f);
-			if (ImGui::Button("+ Add")) ImGui::OpenPopup("ComponentAddPopup");
 
 			if (ImGui::BeginPopup("ComponentAddPopup")) {
 				if (!obj->GetComponent<Components::Mesh>() && ImGui::Button("MeshComponent")) {

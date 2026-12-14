@@ -67,3 +67,7 @@ if(ALL_DLLS)
             COMMENT "Test Env: Copying DLLs"
     )
 endif()
+
+
+# set launch dir to TestEnvironment
+set_property(TARGET Editor PROPERTY DEBUGGER_WORKING_DIRECTORY "${TEST_ENV_DIR}")

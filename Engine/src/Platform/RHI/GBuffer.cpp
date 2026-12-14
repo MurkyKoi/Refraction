@@ -172,6 +172,13 @@ namespace Refraction::Engine::Platform {
 		if (!mMainFBO) return;
 		// Clear mFinal
 		mMainFBO->ClearColorAttachment(4, { 0.0f, 0.0f, 0.0f, 1.0f });
+
+		/*
+		// Clear mCFAAData as it may otherwise leave residue such as when using wireframe mode
+		if (mCFAAFBO) {
+			mCFAAFBO->ClearColorAttachment(4, { 0.0f, 0.0f, 0.0f, 1.0f });
+		}
+		*/
 	}
 
 	void GBuffer::BindGeometryPass() const {

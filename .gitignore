@@ -406,3 +406,8 @@ TestEnvironment
 
 # Ignore user presets
 CMakeUserPresets.json
+
+# Don't ignore include directories
+!Engine/lib/**
+!Editor/lib/**
+!Runtime/lib/**

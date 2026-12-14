@@ -18,7 +18,12 @@ namespace Refraction::Editor::GUI {
 		ImGui::SetNextWindowSizeConstraints({ 300, 50 }, { FLT_MAX, FLT_MAX });
 		ImGui::Begin("Log", &EditorState::Temp.PanelLogVisible);
 
-		ImGui::Checkbox("Autoscroll", &mShouldAutoscroll);
+		ImGui::Checkbox("Autoscroll", &mShouldAutoscroll); ImGui::SameLine();
+		if (ImGui::Button("Clear")) {
+			auto count = std::count_if(mHistory.begin(), mHistory.end(), [](std::tuple<Log::Colour, std::string, bool> item) { return std::get<2>(item); });
+			mHistory.clear();
+			Log::SInfo("Cleared " + std::to_string(count) + " messages from log");
+		}
 		ImGui::Separator();
 
 		ImGui::BeginChild("MessageList");

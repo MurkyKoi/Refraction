@@ -12,6 +12,7 @@ namespace Refraction::Engine {
 			UUID::EnableHistory();
 			Common::RuntimeExternalReady = true;
 			Log::InitConsoleLog();
+			Log::SInfo("Working directory: " + std::filesystem::current_path().string());
 			mWindow = Platform::AWindow::Get();
 			mWindow->Init();
 			mWindow->InitInput(); // Enable input immediately since ImGui will otherwise not accept scroll input

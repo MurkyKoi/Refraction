@@ -20,10 +20,7 @@ namespace Refraction::Editor::GUI {
 
 	void StatsPanel::OnDraw() {
 		double renderDelta = 1 / 60;
-		if (const auto profiler = Engine::Profiler::GetInstance(); !profiler.expired()) {
-			const auto lProfiler = profiler.lock();
-			renderDelta = lProfiler->GetRenderDeltaTime();
-		}
+		if (const auto profiler = Engine::Profiler::Get()) renderDelta = profiler->GetRenderDeltaTime();
 
 		mDeltaHistory.push_back(static_cast<float>(renderDelta) * 1000);
 		if (mDeltaHistory.size() > ImGuiImpl_DeltaHistoryMax) {

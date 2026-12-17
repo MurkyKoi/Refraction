@@ -1,7 +1,9 @@
+#include <Core/JobHandler.h>
 #include <Classes/ClassSerialiser.h>
 #include <Interface/AssetManager.h>
 
 #include "Image.h"
+
 
 namespace Refraction::Assets {
 	nlohmann::json ImageMetadata::Serialise() {
@@ -31,44 +33,25 @@ namespace Refraction::Assets {
 		}
 
 		SetState(AssetState::LoadingCPU);
-		const UUIDValue uuid = GetUUID();
 		const auto assetPath = meta->AssetPath;
 
-		const auto managerRef = Engine::AssetManager::GetInstance();
-		if (const auto assetManager = managerRef.lock()) {
-			assetManager->EnqueueCPUJob([managerRef, uuid, meta, assetPath] {
-				// Load image data into memory
-				auto cpuData = Engine::Platform::ATexture::GetDataFromPath(assetPath);
-				const auto mgr = managerRef.lock();
-				if (!mgr) return;
-
-				if (!cpuData.IsValid()) {
-					if (const auto self = mgr->GetAsset<Image>(uuid).lock()) self->SetState(AssetState::Failed);
+		Engine::AssetManager::LoadAsync<Image>(GetUUID(),
+			[assetPath] { return Engine::Platform::ATexture::GetDataFromPath(assetPath); },
+			[meta](Engine::AssetManager&, Image& self, Engine::Platform::TextureCPUData&& data) {
+				if (!data.IsValid()) {
+					self.SetState(AssetState::Failed);
 					return;
 				}
 
-				// Upload data to GPU
-				mgr->EnqueueGPUUpload([managerRef, uuid, meta, data = std::move(cpuData)]() mutable {
-					const auto mainMgr = managerRef.lock();
-					if (!mainMgr) return;
-					const auto self = mainMgr->GetAsset<Image>(uuid).lock();
-					if (!self) return;
+				self.SetState(AssetState::UploadingGPU);
+				meta->Width = data.Width;
+				meta->Height = data.Height;
+				meta->Channels = data.Channels;
 
-					self->SetState(AssetState::UploadingGPU);
-					meta->Width = data.Width;
-					meta->Height = data.Height;
-					meta->Channels = data.Channels;
-
-					self->mTexture = Engine::Platform::ATexture::MakeTexture();
-					self->mTexture.lock()->Upload(std::move(data));
-					if (self->mTexture.expired()) {
-						Log::Assets.Error("Failed to upload texture from path {}", meta->AssetPath.string());
-						self->SetState(AssetState::Failed);
-						return;
-					}
-					self->SetState(AssetState::Ready);
-				});
-			});
-		}
+				self.mTexture = Engine::Platform::ATexture::MakeTexture();
+				if (const auto tex = self.mTexture.lock()) tex->Upload(std::move(data));
+				self.SetState(self.mTexture.expired() ? AssetState::Failed : AssetState::Ready);
+			}
+		);
 	}
 }

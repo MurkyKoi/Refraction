@@ -104,7 +104,7 @@ namespace Refraction::Objects {
 			//Log::SInfo("Serialised object " + mInstanceName + " with UUID " + mUUID.AsString());
 		});
 	}
-	void AObject::Deserialise(std::string serialised) {
+	void AObject::Deserialise(const std::string serialised) {
 		Utilities::ClassSerialiser::TryParseJSON(serialised, [&](nlohmann::json& json) {
 			mUUID = UUID::Deserialise(json.at("UUID"));
 			mClassName = json.at("ClassName").get<std::string>();

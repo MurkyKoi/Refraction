@@ -86,8 +86,11 @@ namespace Refraction {
 
 		static std::string GenerateTimestamp();
 		static void SInfo(std::string_view message);
+		template<typename... Args> static void SInfo(const std::string_view format, Args&&... args) { SInfo(std::vformat(format, std::make_format_args(args...))); }
 		static void SWarn(std::string_view message);
+		template<typename... Args> static void SWarn(const std::string_view format, Args&&... args) { SWarn(std::vformat(format, std::make_format_args(args...))); }
 		static void SError(std::string_view message);
+		template<typename... Args> static void SError(const std::string_view format, Args&&... args) { SError(std::vformat(format, std::make_format_args(args...))); }
 		static void AddLogCallback(const LogCallback& callback) { Callbacks.push_back(callback); }
 		static void InitConsoleLog();
 
@@ -102,20 +105,11 @@ namespace Refraction {
 		explicit Log(std::string name) : mName(std::move(name)) {}
 
 		void Info(const std::string_view message) const { InternalInfo(message); }
-		template<typename... Args>
-		void Info(const std::string_view format, Args&&... args) {
-			InternalInfo(std::vformat(format, std::make_format_args(args...)));
-		}
+		template<typename... Args> void Info(const std::string_view format, Args&&... args) { InternalInfo(std::vformat(format, std::make_format_args(args...))); }
 		void Warn(const std::string_view message) const { InternalWarn(message); }
-		template<typename... Args>
-		void Warn(const std::string_view format, Args&&... args) {
-			InternalWarn(std::vformat(format, std::make_format_args(args...)));
-		}
+		template<typename... Args> void Warn(const std::string_view format, Args&&... args) { InternalWarn(std::vformat(format, std::make_format_args(args...))); }
 		void Error(const std::string_view message) const { InternalError(message); }
-		template<typename... Args>
-		void Error(const std::string_view format, Args&&... args) {
-			InternalError(std::vformat(format, std::make_format_args(args...)));
-		}
+		template<typename... Args> void Error(const std::string_view format, Args&&... args) { InternalError(std::vformat(format, std::make_format_args(args...))); }
 	protected:
 		static std::vector<LogCallback> Callbacks;
 		std::string mName;

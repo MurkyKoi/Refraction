@@ -6,7 +6,7 @@
 #include <Math/Common.h>
 
 namespace Refraction::Math {
-	// Vector with 2 components. Not SIMD accelerated as it cannot align
+	// Vector with 2 components. Not SIMD accelerated as it does not align in the registers
 	class Vector2 {
 	public:
 		float x = 0.0f;
@@ -49,8 +49,13 @@ namespace Refraction::Math {
 	    }
 
 	    void Normalise() noexcept {
-	        const float mag = Magnitude();
-	        if (mag > 0.0f) *this *= (1.0f / mag);
+		    if (const float mag = Magnitude(); mag > 0.0f) *this *= (1.0f / mag);
+	    }
+
+		// Rotates this vector by the angle (radians)
+		void Rotate(const float angle) noexcept {
+	    	x = x * std::cos(angle) - y * std::sin(angle);
+	    	y = x * std::sin(angle) + y * std::cos(angle);
 	    }
 
 	    [[nodiscard]] float Magnitude() const noexcept { return std::sqrt(x * x + y * y); }
@@ -61,10 +66,18 @@ namespace Refraction::Math {
 	        return std::sqrt(dx * dx + dy * dy);
 	    }
 
+		// Returns a normalised copy
 	    [[nodiscard]] Vector2 Normalised() const noexcept {
 	        Vector2 copy = *this;
 	        copy.Normalise();
 	        return copy;
+	    }
+
+		// Returns a rotated copy
+		[[nodiscard]] Vector2 Rotated(const float angle) const noexcept {
+	    	Vector2 copy = *this;
+	    	copy.Rotate(angle);
+	    	return copy;
 	    }
 
 	    [[nodiscard]] std::string ToString(const PrintFormatArgs fmtArgs = PrintFormatArgs()) const {
@@ -210,7 +223,7 @@ namespace Refraction::Math {
 		}
 	};
 
-	// Fits neatly in 16 bits!!
+	// Fits neatly in 16 bytes
 	class alignas(16) Vector4 {
 	public:
 		float x = 0.0f;

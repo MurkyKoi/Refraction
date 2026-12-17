@@ -63,7 +63,7 @@ namespace Refraction::Editor::GUI {
 		ImGui::Separator();
 
 		if (project->IsLoaded()) {
-			if (ImGui::Button(ICON_LC_PLUS)) project->NewScene();
+			if (ImGui::Button(std::format("{}##AddScene",ICON_LC_PLUS).c_str())) project->NewScene();
 			ImGui::SameLine();
 			ImGui::Text("Scenes");
 			for (auto& sceneWeak : project->GetScenes()) {
@@ -72,7 +72,7 @@ namespace Refraction::Editor::GUI {
 			}
 			ImGui::Separator();
 
-			if (ImGui::Button(ICON_LC_PLUS)) {
+			if (ImGui::Button(std::format("{}##AddGlobalObject",ICON_LC_PLUS).c_str())) {
 				// TODO: Object spawner menu
 				const auto newObj = Common::NewShared<Objects::AObject>();
 				project->NewGlobalObject();

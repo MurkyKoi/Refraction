@@ -130,10 +130,14 @@ namespace Refraction::Editor {
 		}
 
 		// Set stats bar data
-		if (const auto profiler = Engine::Profiler::GetInstance(); !profiler.expired()) {
-			const auto lProfiler = profiler.lock();
-			mImGuiImpl->mStatsBarData.deltaTime = lProfiler->GetRenderDeltaTime();
-			mImGuiImpl->mStatsBarData.elapsedTime = lProfiler->GetElapsedTime();
+		if (const auto jobHandler = Engine::JobHandler::Get()) {
+			mImGuiImpl->mStatsBarData.pendingAssetTasks = jobHandler->GetPendingJobCount();
+		} else {
+			mImGuiImpl->mStatsBarData.pendingAssetTasks = 0;
+		}
+		if (const auto profiler = Engine::Profiler::Get()) {
+			mImGuiImpl->mStatsBarData.deltaTime = profiler->GetRenderDeltaTime();
+			mImGuiImpl->mStatsBarData.elapsedTime = profiler->GetElapsedTime();
 		}
 
 		// draw stats bar

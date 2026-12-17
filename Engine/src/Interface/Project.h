@@ -45,6 +45,8 @@ namespace Refraction::Engine {
 		bool NewRemote();
 		// Opens a project at the given path, returns success
 		bool Open(const std::filesystem::path& projectPath);
+		// Opens a project at the given path asynchronously
+		void OpenAsync(const std::filesystem::path& projectPath, std::function<void(bool)> onComplete = {});
 
 		// Saves the project to disk, returns success
 		[[nodiscard]] bool Save() const;
@@ -82,10 +84,13 @@ namespace Refraction::Engine {
 		}
 		[[nodiscard]] std::filesystem::path GetFilePath() const { return GetProjectFilePath(mProjectPath); }
 
-		[[nodiscard]] bool IsLoaded() const { return !mProjectPath.empty(); }
-		[[nodiscard]] bool IsRemote() const { return mProjectData.IsRemote; }
+		[[nodiscard]] bool IsLoading() const noexcept { return mIsLoading.load(std::memory_order_acquire); }
+		[[nodiscard]] bool IsLoaded() const noexcept { return !mProjectPath.empty(); }
+		[[nodiscard]] bool IsRemote() const noexcept { return mProjectData.IsRemote; }
 
 	private:
+		std::atomic<bool> mIsLoading{ false };
+
 		std::filesystem::path mProjectPath;
 		ProjectData mProjectData;
 

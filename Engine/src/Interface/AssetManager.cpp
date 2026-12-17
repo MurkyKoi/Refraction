@@ -1,47 +1,11 @@
-#include <chrono>
-#include <condition_variable>
-#include <deque>
-#include <mutex>
-#include <thread>
-
 #include <Classes/ClassSerialiser.h>
 
 #include "AssetManager.h"
 
 namespace Refraction::Engine {
-	struct AssetManager::WorkerState {
-		std::jthread Thread;
-		mutable std::mutex CPUMutex;
-		std::condition_variable_any CPUCV;
-		std::deque<std::function<void()>> CPUJobs;
 
-		mutable std::mutex UploadMutex;
-		std::deque<std::function<void()>> GPUUploadQueue;
-	};
-
-	AssetManager::AssetManager(std::filesystem::path projectPath) : mWorker(std::make_unique<WorkerState>()), mProjectPath(std::move(projectPath)) {
-		mWorker->Thread = std::jthread([this](const std::stop_token& token) {
-			while (!token.stop_requested()) {
-				std::function<void()> job;
-				{
-					std::unique_lock lock(mWorker->CPUMutex);
-					mWorker->CPUCV.wait(lock, token, [this] { return !mWorker->CPUJobs.empty(); });
-					if (token.stop_requested() && mWorker->CPUJobs.empty()	) return;
-					if (mWorker->CPUJobs.empty()) continue;
-					job = std::move(mWorker->CPUJobs.front());
-					mWorker->CPUJobs.pop_front();
-				}
-				if (job) job();
-			}
-		});
-	}
-
-	AssetManager::~AssetManager() {
-		if (mWorker) {
-			mWorker->Thread.request_stop();
-			mWorker->CPUCV.notify_all();
-		}
-	}
+	AssetManager::AssetManager(std::filesystem::path projectPath) : mProjectPath(std::move(projectPath)) {}
+	AssetManager::~AssetManager() {}
 
 	void AssetManager::RegisterAllAssets() {
 		Log::Assets.Info("Registering all assets in project...");
@@ -68,18 +32,8 @@ namespace Refraction::Engine {
 	}
 
 	void AssetManager::UnloadAll() {
-		// Cancel worker jobs
-		{
-			std::scoped_lock lock(mWorker->CPUMutex);
-			mWorker->CPUJobs.clear();
-		}
-		{
-			std::scoped_lock lock(mWorker->UploadMutex);
-			mWorker->GPUUploadQueue.clear();
-		}
-
 		// Count items because why not
-		int volatileCount = 0;
+		auto volatileCount = 0;
 		for (const auto &asset: mAssetMap | std::views::values) {
 			if (asset->IsVolatile()) volatileCount++;
 		}
@@ -166,40 +120,5 @@ namespace Refraction::Engine {
 		// Save in memory
 		mMetadataMap[meta->AssetUUID] = meta;
 		return meta;
-	}
-
-	void AssetManager::EnqueueCPUJob(std::function<void()> job) const {
-		{
-			std::scoped_lock lock(mWorker->CPUMutex);
-			mWorker->CPUJobs.push_back(std::move(job));
-		}
-		mWorker->CPUCV.notify_one();
-	}
-
-	void AssetManager::EnqueueGPUUpload(std::function<void()> uploadTask) const {
-		std::scoped_lock lock(mWorker->UploadMutex);
-		mWorker->GPUUploadQueue.push_back(std::move(uploadTask));
-	}
-
-	void AssetManager::ProcessUploadQueue(const float budgetMs) const {
-		const auto startTime = std::chrono::steady_clock::now();
-		while (true) {
-			std::function<void()> task;
-			{
-				std::scoped_lock lock(mWorker->UploadMutex);
-				if (mWorker->GPUUploadQueue.empty()) break;
-				task = std::move(mWorker->GPUUploadQueue.front());
-				mWorker->GPUUploadQueue.pop_front();
-			}
-
-			if (task) task();
-
-			if (const auto elapsedMs = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - startTime).count(); elapsedMs >= budgetMs) break;
-		}
-	}
-
-	size_t AssetManager::GetPendingTaskCount() const {
-		std::scoped_lock lock(mWorker->CPUMutex, mWorker->UploadMutex);
-		return mWorker->CPUJobs.size() + mWorker->GPUUploadQueue.size();
 	}
 }

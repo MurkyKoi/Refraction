@@ -8,11 +8,14 @@
 namespace Refraction::Editor::Platform {
 	class AImGuiImpl {
 	public:
+		static void HideMouse();
+
 		Common::Shared<Objects::AObject> mSelectedObject = nullptr;
 
 		struct {
 			float elapsedTime;
 			float deltaTime;
+			uint16_t pendingAssetTasks = 0;
 		} mStatsBarData{};
 
 		explicit AImGuiImpl(Common::Shared<Engine::Platform::AWindow> window);
@@ -25,10 +28,9 @@ namespace Refraction::Editor::Platform {
 		[[nodiscard]] float GetRibbonHeight() const { return mRibbonHeight; }
 		[[nodiscard]] float GetStatsBarHeight() const { return mStatsBarHeight; }
 
-		void HideMouse();
-		void UpdateInputState();
-		void DrawRibbon();
-		void DrawStatsBar();
+		void UpdateInputState() const;
+		void DrawRibbon() const;
+		void DrawStatsBar() const;
 		void ReloadFonts();
 	protected:
 		Common::Shared<Engine::Platform::AWindow> mWindow;
@@ -36,8 +38,8 @@ namespace Refraction::Editor::Platform {
 
 		virtual void CloseWindow() = 0;
 
-		bool RibbonButton(std::string_view icon, std::string_view label, const float& width) const;
-		void RibbonSeparator(float height) const;
+		bool RibbonButton(std::string_view icon, std::string_view label, const float& width = 64) const;
+		void RibbonSeparator(float height = 0.0f) const;
 	private:
 		float mRibbonHeight;
 		float mStatsBarHeight;

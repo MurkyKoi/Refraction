@@ -8,7 +8,7 @@
 namespace Refraction::Engine {
 	UUIDValue AssetImporter::Import(const std::filesystem::path& sourcePath, const std::filesystem::path& targetDir) {
 		if (!sourcePath.has_filename()) throw Common::RuntimeError("Cannot import without a filename");
-		auto currentProject = Project::GetInstance().lock();
+		auto currentProject = Project::Get();
 		if (!currentProject) throw Common::RuntimeError("Cannot import without an active project");
 		auto assetsRoot = currentProject->GetFilePath().parent_path() / "Assets";
 
@@ -16,7 +16,7 @@ namespace Refraction::Engine {
 		const std::filesystem::path assetFullDir = targetDir.empty() ? sourcePath.has_extension() ? assetsRoot / sourcePath.stem() : assetsRoot : targetDir;
 		std::filesystem::create_directories(assetFullDir);
 
-		auto assetManager = AssetManager::GetInstance().lock();
+		auto assetManager = AssetManager::Get();
 		if (!assetManager) throw Common::RuntimeError("Failed to get AssetManager instance");
 		auto dstName = assetFullDir / sourcePath.filename();
 

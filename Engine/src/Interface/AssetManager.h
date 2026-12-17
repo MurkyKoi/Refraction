@@ -1,11 +1,11 @@
 #pragma once
 
 #include <unordered_map>
-#include <utility>
 
 #include <Core/Common.h>
 #include <Core/Singleton.h>
 #include <Core/FileHandling.h>
+#include <Core/JobHandler.h>
 #include <Classes/Assets/Asset.h>
 
 namespace Refraction::Engine {
@@ -89,6 +89,24 @@ namespace Refraction::Engine {
 			return {};
 		}
 
+		// Helper function to asynchronously load assets
+		template <typename AssetType, typename LoadFunc, typename UploadFunc>
+		requires Common::DerivesFrom<Assets::Asset, AssetType>
+		static void LoadAsync(const UUIDValue uuid, LoadFunc&& loadTask, UploadFunc&& uploadTask) {
+			JobHandler::SubmitBackgroundWork([uuid, loadTask = std::forward<LoadFunc>(loadTask), uploadTask = std::forward<UploadFunc>(uploadTask)]() mutable {
+				auto cpuResult = loadTask();
+
+				JobHandler::SubmitForegroundWork([uuid, cpuResult = std::move(cpuResult), uploadTask = std::forward<UploadFunc>(uploadTask)]() mutable {
+					auto mgr = Get();
+					if (!mgr) return;
+
+					if (const auto self = mgr->GetAsset<AssetType>(uuid).lock()) {
+						uploadTask(*mgr, *self, std::move(cpuResult));
+					}
+				});
+			});
+		}
+
 		// Loads all assets into memory using their metadata under the project folder
 		void RegisterAllAssets();
 		// Loads the specified asset into memory using its metadata
@@ -101,14 +119,7 @@ namespace Refraction::Engine {
 		bool IsValidAsset(const std::filesystem::path &assetPath) const;
 		// Returns path of the asset's metadata file
 		std::optional<std::filesystem::path> GetMetadataPath(std::filesystem::path assetPath) const;
-
-		void EnqueueCPUJob(std::function<void()> job) const;
-		void EnqueueGPUUpload(std::function<void()> uploadTask) const;
-		void ProcessUploadQueue(float budgetMs = 2.0f) const;
-		[[nodiscard]] size_t GetPendingTaskCount() const;
 	private:
-		struct WorkerState; // Forward declared as otherwise there's hella headers
-		std::unique_ptr<WorkerState> mWorker;
 		std::unordered_map<UUIDValue, Common::Shared<Assets::Asset>> mAssetMap = {};
 		std::unordered_map<UUIDValue, Common::Shared<Assets::AssetMetadata>> mMetadataMap = {};
 		std::filesystem::path mProjectPath;

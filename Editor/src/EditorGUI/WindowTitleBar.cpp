@@ -91,14 +91,14 @@ namespace Refraction::Editor::GUI {
 				if (ImGui::MenuItem(ImGui::IconLabel(ICON_LC_FOLDER_OPEN, "Open").c_str())) {
 					if (const auto path = Dialogs::SelectFile(RFCT_PROJECT_EXTENSION, "Select Project File"); !path.empty()) {
 						EditorState::AddToRecentProjects(path);
-						project->Open(path);
+						project->OpenAsync(path);
 					}
 				}
 				if (ImGui::BeginMenu(ImGui::IconLabel(ICON_LC_FOLDER_CLOCK, "Open Recent").c_str())) {
 					for (auto& path : EditorState::Persistent.RecentProjects) {
 						if (!std::filesystem::exists(path)) continue;
 						if (ImGui::MenuItem(path.filename().string().c_str())) {
-							project->Open(path);
+							project->OpenAsync(path);
 						}
 					}
 					ImGui::EndMenu();
@@ -221,6 +221,7 @@ namespace Refraction::Editor::GUI {
 				ImGui::PopFont();
 			}
 			*/
+
 			ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0);
 			ImGui::SetCursorPosX(windowSize.x - rightButtonsWidth);
 			EditorTheme::PushColour(ImGuiCol_Button, EditorTheme::ColourIndex_Primary1, 0.0f);

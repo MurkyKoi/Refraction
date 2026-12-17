@@ -52,13 +52,14 @@ namespace Refraction::Engine {
 			Log::Project.Warn("Invalid or missing project file at path " + pathStr);
 			return std::nullopt;
 		}
-		
+
 		std::optional<ProjectData> result = std::nullopt;
 		const auto contents = FileHandling::ReadFile(projectFilePath);
 		Utilities::ClassSerialiser::TryParseJSON(contents, [&](nlohmann::json& json) {
 			ProjectData deserialised;
 			deserialised.InitSceneUUID = UUID::Deserialise(json["InitSceneUUID"]);
 			Log::Project.Info("Loaded InitSceneUUID as " + deserialised.InitSceneUUID.AsString());
+
 			for (auto& sceneData : json.at("Scenes")) {
 				auto scene = Utilities::ClassSerialiser::DeserialiseObject<Objects::SceneRoot>(sceneData.dump());
 				Log::Project.Info("Loaded Scene with UUID " + scene->GetUUID().AsString());
@@ -73,20 +74,17 @@ namespace Refraction::Engine {
 				auto object = Utilities::ClassSerialiser::DeserialiseObject(globalObjData.dump());
 				deserialised.GlobalObjects.push_back(object);
 				if (cameraDefined && (object->GetUUID() == cameraUUID)) {
-					const auto camera = dynamic_pointer_cast<Objects::Camera>(object);
-					Objects::Camera::ActiveCamera = camera;
-					deserialised.ActiveCamera = camera;
-				};
+					deserialised.ActiveCamera = dynamic_pointer_cast<Objects::Camera>(object);
+				}
 			}
 
 			if (!cameraDefined || !deserialised.ActiveCamera) {
 				Log::Project.Warn("No active camera set, creating new camera");
 				const auto camera = Common::NewShared<Objects::Camera>();
-				Objects::Camera::ActiveCamera = camera;
 				deserialised.ActiveCamera = camera;
 				deserialised.GlobalObjects.push_back(camera);
 			}
-			result = std::make_optional(deserialised);
+			result = std::make_optional(std::move(deserialised));
 		});
 
 		return result;
@@ -213,9 +211,7 @@ namespace Refraction::Engine {
 		// Create new root
 		mRootObject = Common::NewShared<Objects::AObject>();
 
-		AssetManager::Try([&](const Common::Shared<AssetManager>& manager) {
-			manager->RegisterAllAssets();
-		});
+		assetManager->RegisterAllAssets();
 
 		const auto actualProjectFilePath = GetProjectFilePath(projectFolderPath);
 		const auto projectData = LoadProjectData(actualProjectFilePath);
@@ -243,6 +239,73 @@ namespace Refraction::Engine {
 
 		Log::Project.Info("Opened project at " + pathStr);
 		return true;
+	}
+
+	void Project::OpenAsync(const std::filesystem::path& projectPath, std::function<void(bool)> onComplete) {
+		const auto pathStr = projectPath.string();
+		if (!std::filesystem::exists(projectPath) || !std::filesystem::is_regular_file(projectPath) || projectPath.extension() != RFCT_PROJECT_EXTENSION) {
+			Log::Project.Error("Attempt to open invalid project path at " + pathStr);
+			if (onComplete) onComplete(false);
+			return;
+		}
+
+		if (mIsLoading.exchange(true, std::memory_order_acq_rel)) {
+			Log::Project.Warn("Project is already loading");
+			if (onComplete) onComplete(false);
+			return;
+		}
+
+		// Close any open project first
+		if (IsLoaded()) Close();
+
+		const auto projectFolderPath = projectPath.parent_path();
+	mProjectPath = projectFolderPath;
+
+	const auto assetManager = AssetManager::MakeInstance(mProjectPath).lock();
+	if (!assetManager) {
+		mIsLoading.store(false, std::memory_order_release);
+		throw Common::RuntimeError("Failed to instantiate AssetManager");
+	}
+
+	mRootObject = Common::NewShared<Objects::AObject>();
+	assetManager->RegisterAllAssets();
+
+	const auto actualProjectFilePath = GetProjectFilePath(projectFolderPath);
+
+	// 2. Background Thread: Read & deserialise .rfp JSON off the main thread
+	JobHandler::SubmitBackgroundWork([this, pathStr, actualProjectFilePath, onComplete = std::move(onComplete)]() mutable {
+		const auto projectData = LoadProjectData(actualProjectFilePath);
+
+		// 3. Main Thread: Parent scenes/global objects under mRootObject, set ActiveCamera, and open InitScene
+		JobHandler::SubmitForegroundWork([this, pathStr, projectData = std::move(projectData), onComplete = std::move(onComplete)]() mutable {
+			mIsLoading.store(false, std::memory_order_release);
+
+			if (!projectData) Log::Project.Warn("Failed to load project data at " + pathStr);
+			mProjectData = projectData.value_or(ProjectData{});
+
+			if (mProjectData.ActiveCamera) Objects::Camera::ActiveCamera = mProjectData.ActiveCamera;
+
+			for (auto& scene : mProjectData.Scenes) mRootObject->AddChild(scene);
+			for (auto& globalObj : mProjectData.GlobalObjects) mRootObject->AddChild(globalObj);
+
+			// Open init scene (with fallback to first scene)
+			if (mProjectData.InitSceneUUID != UUID::Null()) {
+				if (!OpenScene(mProjectData.InitSceneUUID)) {
+					Log::Project.Warn("Failed to open specified InitScene, using first scene found instead");
+					if (!mProjectData.Scenes.empty()) {
+						mProjectData.InitSceneUUID = mProjectData.Scenes[0]->GetUUID();
+						OpenScene(mProjectData.InitSceneUUID);
+					}
+				}
+			} else if (!mProjectData.Scenes.empty()) {
+				mProjectData.InitSceneUUID = mProjectData.Scenes[0]->GetUUID();
+				OpenScene(mProjectData.InitSceneUUID);
+			}
+
+			Log::Project.Info("Opened project at " + pathStr);
+			if (onComplete) onComplete(true);
+		});
+	});
 	}
 
 	bool Project::Save() const {
@@ -527,7 +590,7 @@ namespace Refraction::Engine {
 		mActiveScene = newScene;
 		// Autoset as initScene if none is defined
 		if (mProjectData.InitSceneUUID == UUID::Null()) {
-			const auto assetManager = AssetManager::GetInstance().lock();
+			const auto assetManager = AssetManager::Get();
 			if (!assetManager) throw Common::RuntimeError("Failed to create scene, no AssetManager instance");
 			
 			mProjectData.InitSceneUUID = newScene->GetUUID();

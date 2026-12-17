@@ -11,6 +11,8 @@
 
 #include "Model.h"
 
+#include <Core/JobHandler.h>
+
 namespace Refraction::Assets {
 	namespace {
 		struct MaterialCPUData {
@@ -90,27 +92,16 @@ namespace Refraction::Assets {
 		}
 
 		SetState(AssetState::LoadingCPU);
-		const UUIDValue uuid = GetUUID();
 		const auto assetPath = meta->AssetPath;
 		const auto importSourceDir = assetPath.parent_path();
 
-		const auto managerRef = Engine::AssetManager::GetInstance();
-		if (const auto assetManager = managerRef.lock()) {
-			assetManager->EnqueueCPUJob([managerRef, uuid, meta, importSourceDir, assetPath] {
-				const auto mgr = managerRef.lock();
-				if (!mgr) return;
-
-				Log::Project.Info("Loading model {}", assetPath.filename().string());
-
-				// Parse scene to get geometry and materials
+		Engine::AssetManager::LoadAsync<Model>(GetUUID(),
+			[assetPath]() -> std::optional<ModelCPUData> {
 				Assimp::Importer importer;
 				const aiScene* scene = importer.ReadFile(assetPath.string(), aiProcess_Triangulate | aiProcess_FlipUVs);
 				if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode) {
 					Log::Assets.Error("MODEL LOAD FAILED | {}", importer.GetErrorString());
-					Engine::AssetManager::Try([uuid](const Common::Shared<Engine::AssetManager>& mgr) {
-						if (const auto self = mgr->GetAsset<Model>(uuid).lock()) self->SetState(AssetState::Failed);
-					});
-					return;
+					return std::nullopt;
 				}
 
 				ModelCPUData cpuData;
@@ -120,71 +111,74 @@ namespace Refraction::Assets {
 					ExtractTextureNames(scene->mMaterials[i], aiTextureType_SPECULAR, cpuData.Materials[i].SpecularPaths);
 				}
 				ProcessNodeCPU(scene->mRootNode, scene, cpuData);
+				return cpuData;
+			},
+			[meta, importSourceDir](Engine::AssetManager& mgr, Model& self, std::optional<ModelCPUData>&& optData) {
+				if (!optData) {
+					self.SetState(AssetState::Failed);
+					return;
+				}
 
-				// Upload data to GPU
-				mgr->EnqueueGPUUpload([managerRef, uuid, meta, importSourceDir, data = std::move(cpuData)]() mutable {
-					const auto mainMgr = managerRef.lock();
-					if (!mainMgr) return;
-					const auto self = mainMgr->GetAsset<Model>(uuid).lock();
-					if (!self) return;
+				auto& data = *optData;
+				self.SetState(AssetState::UploadingGPU);
+				meta->VertexCount = data.TotalVertices;
+				meta->PolyCount = data.TotalPolygons;
 
-					self->SetState(AssetState::UploadingGPU);
-					meta->VertexCount = data.TotalVertices;
-					meta->PolyCount = data.TotalPolygons;
-
-					auto resolveTexList = [&](const std::vector<std::string>& relPaths) -> std::vector<Common::Ref<Image>> {
-						std::vector<Common::Ref<Image>> result;
-						for (const auto& rel : relPaths) {
-							const auto fullPath = importSourceDir / rel;
-							auto tex = mainMgr->GetAsset<Image>(fullPath);
-							if (tex.expired() && std::filesystem::exists(fullPath)) {
-								if (const UUIDValue importedUUID = Engine::AssetImporter::Import(fullPath)) tex = mainMgr->GetAsset<Image>(importedUUID);
-							}
-							if (!tex.expired()) result.push_back(tex);
+				auto resolveTexList = [&](const std::vector<std::string>& relPaths) -> std::vector<Common::Ref<Image>> {
+					std::vector<Common::Ref<Image>> result;
+					for (const auto& rel : relPaths) {
+						const auto fullPath = importSourceDir / rel;
+						auto tex = mgr.GetAsset<Image>(fullPath);
+						if (tex.expired() && std::filesystem::exists(fullPath)) {
+							if (const UUIDValue importedUUID = Engine::AssetImporter::Import(fullPath)) tex = mgr.GetAsset<Image>(importedUUID);
 						}
-						return result;
-					};
+						if (!tex.expired()) result.push_back(tex);
+					}
+					return result;
+				};
 
-					// Load materials
-					if (!data.Materials.empty()) {
-						for (const auto& matData : data.Materials) {
-							auto matWeak = mainMgr->MakeVolatile<Material>();
-							if (const auto mat = matWeak.lock()) {
-								if (auto diff = resolveTexList(matData.DiffusePaths); !diff.empty()) mat->mDiffuse = diff[0];
-								else Log::SWarn("Imported material does not associate with any diffuse textures, using default texture.");
-								if (auto spec = resolveTexList(matData.SpecularPaths); !spec.empty()) mat->mSpecular = spec[0];
-								else Log::SWarn("Imported material does not associate with any specular textures, using default texture.");
-							}
-							self->mMaterials.push_back(matWeak);
+				// Load materials
+				if (!data.Materials.empty()) {
+					for (const auto& matData : data.Materials) {
+						auto matWeak = mgr.MakeVolatile<Material>();
+						if (const auto mat = matWeak.lock()) {
+							if (auto diff = resolveTexList(matData.DiffusePaths); !diff.empty()) mat->mDiffuse = diff[0];
+							else Log::SWarn("Imported material does not associate with any diffuse textures, using default texture.");
+							if (auto spec = resolveTexList(matData.SpecularPaths); !spec.empty()) mat->mSpecular = spec[0];
+							else Log::SWarn("Imported material does not associate with any specular textures, using default texture.");
 						}
-					} else self->mMaterials.push_back(mainMgr->MakeVolatile<Material>());
-
-					// Check if there are any fragments to upload
-					const size_t totalFragments = data.Meshes.size();
-					if (totalFragments == 0) {
-						self->SetState(AssetState::Ready);
-						return;
+						self.mMaterials.push_back(matWeak);
 					}
+				} else self.mMaterials.push_back(mgr.MakeVolatile<Material>());
 
-					auto remainingFragments = std::make_shared<std::atomic<size_t>>(totalFragments);
-					for (auto& meshData : data.Meshes) {
-						const auto& matRef = self->mMaterials[std::min<size_t>(meshData.MaterialIndex, self->mMaterials.size() - 1)];
-						auto fragment = Engine::Platform::AMeshFragment::MakeMeshFragment(meshData.Vertices, meshData.Indices, matRef, false);
-						self->mFragments.push_back(fragment);
+				// Check if there are any fragments to upload
+				const size_t totalFragments = data.Meshes.size();
+				if (totalFragments == 0) {
+					self.SetState(AssetState::Ready);
+					return;
+				}
 
-						// Queue each fragment individually to avoid going over the upload frame time budget
-						mainMgr->EnqueueGPUUpload([uuid, fragment, remainingFragments] {
-							if (fragment) fragment->Upload();
-							if (remainingFragments->fetch_sub(1, std::memory_order_acq_rel) == 1) {
-								Engine::AssetManager::Try([uuid](const Common::Shared<Engine::AssetManager>& m) {
-									if (const auto model = m->GetAsset<Model>(uuid).lock()) model->SetState(AssetState::Ready);
-								});
+				const UUIDValue uuid = self.GetUUID();
+				auto remainingFragments = std::make_shared<std::atomic<size_t>>(totalFragments);
+
+				for (auto& [Vertices, Indices, MaterialIndex] : data.Meshes) {
+					const auto& matRef = self.mMaterials[std::min<size_t>(MaterialIndex, self.mMaterials.size() - 1)];
+					auto fragment = Engine::Platform::AMeshFragment::MakeMeshFragment(Vertices, Indices, matRef, false);
+					self.mFragments.push_back(fragment);
+
+					// Queue each fragment individually to stay within the foreground millisecond budget
+					Engine::JobHandler::SubmitForegroundWork([uuid, fragment, remainingFragments] {
+						if (fragment) fragment->Upload();
+
+						if (remainingFragments->fetch_sub(1, std::memory_order_acq_rel) == 1) {
+							if (const auto mgr = Engine::AssetManager::Get()) {
+								if (const auto model = mgr->GetAsset<Model>(uuid).lock()) model->SetState(AssetState::Ready);
 							}
-						});
-					}
-				});
-			});
-		}
+						}
+					});
+				}
+			}
+		);
 	}
 
 	// TODO: Save material files with mesh

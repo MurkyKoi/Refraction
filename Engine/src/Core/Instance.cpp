@@ -1,6 +1,7 @@
 #include "Instance.h"
 
 #include <Core/Profiler.h>
+#include <Core/JobHandler.h>
 
 Settings* Settings::CurrentSettings = new Settings();
 
@@ -13,6 +14,7 @@ namespace Refraction::Engine {
 			Common::RuntimeExternalReady = true;
 			Log::InitConsoleLog();
 			Log::SInfo("Working directory: " + std::filesystem::current_path().string());
+			JobHandler::MakeInstance();
 			mWindow = Platform::AWindow::Get();
 			mWindow->Init();
 			mWindow->InitInput(); // Enable input immediately since ImGui will otherwise not accept scroll input
@@ -43,9 +45,8 @@ namespace Refraction::Engine {
 					mWindow->mShouldFramebufferRegen = false;
 				}
 				// Upload queue (must be on main thread, hence why it's here)
-				if (const auto assetManager = AssetManager::GetInstance().lock()) {
-					assetManager->ProcessUploadQueue(2.0f);
-				}
+				if (const auto jobHandler = JobHandler::Get()) jobHandler->ProcessForegroundQueue(2.0f);
+
 				mRenderingAPI->Clear(Math::Vector4(0, 0, 0, 1));
 				mLayerStack->OnPass();
 			}
@@ -65,6 +66,7 @@ namespace Refraction::Engine {
 				mProjectInstance->Close();
 			}
 			mLayerStack->OnDetach();
+			JobHandler::DestroyInstance();
 		} catch (const std::runtime_error& err) {
 			Log::SError("Critical error encountered during shutdown: " + std::string(err.what()));
 		} catch (...) {

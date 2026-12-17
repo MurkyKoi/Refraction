@@ -1,8 +1,6 @@
 #include <GLAD/glad.h>
 #include <GLFW/glfw3.h>
 
-#include <Core/Time.h>
-#include <Core/Utilities.h>
 #include <Classes/Components/Mesh.h>
 #include "Models/BaseLight.h"
 #include "Settings.h"
@@ -11,6 +9,9 @@
 
 #include <Core/Profiler.h>
 
+static glm::mat4 NativeToGLMMat4(Refraction::Math::Matrix4 m) {
+	return {m[0][0], m[0][1], m[0][2], m[0][3], m[1][0], m[1][1], m[1][2], m[1][3], m[2][0], m[2][1], m[2][2], m[2][3], m[3][0], m[3][1], m[3][2], m[3][3]};
+}
 
 namespace Refraction::Engine {
 	Renderer::Renderer() = default;
@@ -40,8 +41,8 @@ namespace Refraction::Engine {
 		Log::Render.Info("Creating default uniform buffer object...");
 		projectionMatrix = Math::Matrix4::Perspective(defaultProjection);
 		const sUBO initData = {
-			.viewMatrix = Utilities::NativeToGLMMat4(defaultView.ToMatrix()),
-			.perspectiveMatrix = Utilities::NativeToGLMMat4(projectionMatrix)
+			.viewMatrix = NativeToGLMMat4(defaultView.ToMatrix()),
+			.perspectiveMatrix = NativeToGLMMat4(projectionMatrix)
 		};
 		mUBO = new UniformBufferObject(initData);
 
@@ -90,10 +91,9 @@ namespace Refraction::Engine {
 		mElapsedRenderTime = std::chrono::duration<double>(timeNow - mStartRenderTime).count();
 		timeRenderLast = timeNow;
 
-		if (const auto profiler = Profiler::GetInstance(); !profiler.expired()) {
-			const auto lProfiler = profiler.lock();
-			lProfiler->SetRenderDeltaTime(mDeltaRenderTime);
-			lProfiler->SetElapsedTime(mElapsedRenderTime);
+		if (const auto profiler = Profiler::Get()) {
+			profiler->SetRenderDeltaTime(mDeltaRenderTime);
+			profiler->SetElapsedTime(mElapsedRenderTime);
 		}
 
 		Components::Mesh::FrameMeshCount = 0;
@@ -175,7 +175,7 @@ namespace Refraction::Engine {
 		const auto& camera = Objects::Camera::ActiveCamera;
 		if (!camera) return;
 		sUBO newData{};
-		newData.viewMatrix = Utilities::NativeToGLMMat4(camera->GetViewMatrix());
+		newData.viewMatrix = NativeToGLMMat4(camera->GetViewMatrix());
 
 		auto gbufferRegen = false;
 		if (mViewportRectLast != mViewportRect) {
@@ -206,7 +206,7 @@ namespace Refraction::Engine {
 			//mGBuffer->GetLastRenderedFrame(); // Tell GBuffer to switch between post-process output
 		}
 		if (gbufferRegen) mFinalOutput = mGBuffer->GetLastRenderedFrame();
-		newData.perspectiveMatrix = Utilities::NativeToGLMMat4(projectionMatrix);
+		newData.perspectiveMatrix = NativeToGLMMat4(projectionMatrix);
 		mUBO->UploadNewData(newData);
 	}
 
